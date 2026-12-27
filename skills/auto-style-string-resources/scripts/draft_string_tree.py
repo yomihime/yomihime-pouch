@@ -318,8 +318,10 @@ def main() -> int:
     )
     parser.add_argument("--text-limit", type=positive_text_limit, default=80,
                         help="Maximum preview characters, including ellipsis; must be positive. JSONL retains full text.")
-    parser.add_argument("--max-entries", type=int, default=0, help="Limit entries for preview runs.")
+    parser.add_argument("--max-entries", type=int, default=0, help="Limit entries for preview runs. 0 shows all.")
     args = parser.parse_args()
+    if args.max_entries < 0:
+        parser.error("--max-entries must be nonnegative")
 
     try:
         root = Path(args.root).resolve(strict=True)
@@ -334,7 +336,8 @@ def main() -> int:
     exit_code = report.finish(len(entries))
     if exit_code == 2:
         return exit_code
-    if args.max_entries > 0:
+    if 0 < args.max_entries < len(entries):
+        print(f"preview: showing {args.max_entries} of {len(entries)} candidate(s)", file=sys.stderr)
         entries = entries[: args.max_entries]
     if args.format == "jsonl":
         print(emit_jsonl(entries), end="")

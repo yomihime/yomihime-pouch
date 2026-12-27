@@ -8,3 +8,24 @@
 - **中日文设置页**：用真实许可的测试文案检查中日字形、标点、拉丁数字、长按钮文本和放大后的换行；若日文较长，优先让布局适应而非删掉关键含义。
 - **深色主题**：在实际主题下检查文本、边框、焦点和禁用态的可辨性，状态再加文字或图标；同时验证亮色主题没有回归。
 - **从零创建工具**：先设计主要任务、空态和失败恢复，再选择少量可复用间距、颜色及组件；色彩可大胆或低调，以任务、品牌、对比与用户偏好决定，不预设禁用某个色系。
+
+## 只有样式片段时怎样验证推断
+
+假设按钮需要显示完整操作名。先分开文字是否被裁切、控件是否超出容器、键盘焦点是否可见三个问题。下列片段用于隔离复现，尺寸仅为测试输入。
+
+```html
+<style>
+  .slot { inline-size: 64px }
+  .slot button {
+    box-sizing: border-box; font: 16px sans-serif; padding: 5px 9px;
+    border: 1px solid; width: 80px; white-space: nowrap;
+    overflow: hidden; outline: none;
+  }
+  .slot button:focus-visible { box-shadow: 0 0 0 3px #164aa4 }
+</style>
+<div class="slot"><button>保存设置并重新加载</button></div>
+```
+
+1. 比较容器宽度 64px 和 160px。检查按钮的 `scrollWidth/clientWidth` 和 `scrollHeight/clientHeight`，另查实际边框盒是否超出父级。在开发者工具查看命中规则、盒模型和字体。用 Tab 聚焦检查可见指示，示例中有阴影，单看 `outline` 会漏掉它。
+2. 仅在当前控件试用 `width: auto; min-width: 80px; max-width: 100%; white-space: normal`。较窄容器下即使文字能换行，最小宽度仍会让控件越界。若必须显示完整操作名，省略号也不能满足要求。
+3. 继续试用 `min-width: 0; overflow-wrap: anywhere`。复查文字、边框、点击区域和焦点。实际产品若有最小触控尺寸等约束，考虑让同组控件换行或重排，并验证缩放和相邻操作。示例通过不能替代真实界面验收。

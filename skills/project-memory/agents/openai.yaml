@@ -1,4 +1,4 @@
 interface:
   display_name: "Project Memory"
-  short_description: "按角色读取完整现状与相关地图，归并有来源的事实，维护前归档并核验"
-  default_prompt: "使用 $project-memory，按角色恢复或提取相关工程知识；维护时完整读待改内容，先归档再更新并核验。"
+  short_description: "从项目当前快照恢复工作，按任务提取有来源的事实并标注证据缺口"
+  default_prompt: "使用 $project-memory，恢复当前工程状态，核对候选与证据，指出仍需复验的范围和下一步。"

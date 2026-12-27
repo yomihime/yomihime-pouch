@@ -49,4 +49,4 @@
 
 只读辅助工具的 fixture 回归可用 `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s skills/yomihime-init/tests` 运行。测试子进程使用解析后的 Python/Git 绝对路径、最小环境和隔离用户目录，以及 15 秒默认超时；不继承凭据、代理或启动钩子，Git 禁用网络协议。它们不安装到真实用户目录，不执行网络或发布，不能替代上表中授权、事务及宿主加载的真实验证。
 
-平台证据分开报告：纯值逻辑及 CLI 在 Linux 执行，Windows 分支以模拟验证且禁止文件读取；原生 Windows 实机验证未执行。完整目录核验仍仅支持具备安全描述符能力的 POSIX 环境。
+按平台分别报告原生 CLI 实测和模拟分支结果。Windows 的纯值命令应可用，目录命令应拒绝执行。完整目录核验仍仅支持具备安全描述符能力的 POSIX 环境。

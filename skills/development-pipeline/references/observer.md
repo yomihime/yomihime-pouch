@@ -30,6 +30,8 @@
 
 ## 一次初始化，直接打开文件
 
+生成完整计划时可先运行 `python -X utf8 skills/development-pipeline/scripts/pipeline.py check-plan --file plan.json`，修正结构后再建运行。只接手现有运行时，先用 `python -X utf8 skills/development-pipeline/scripts/pipeline.py status RUN_DIR --next` 看一批建议和在途节点。将 RUN_DIR 替换为原运行目录。字段见[最小调度视图](observer-contract.md#最小调度视图)。
+
 下列 init 子命令只创建一次流水线运行，不代替 yomihime-init 的项目盘点与安全整理。项目根自动识别和项目索引只采用统一工作区，不查找旧目录、建立别名或自动迁移；旧项目下次开工时先处理 yomihime-init 报告的材料与路径冲突。
 
 ```powershell
@@ -93,6 +95,8 @@ python -X utf8 $pipeline view $runDir
 ```
 
 若上报提示事件已记录但运行投影失败，先处理磁盘/权限等问题，再调用 view；若提示索引输出失败，可运行 index 重建。两种情况均不能重报同一事件。损坏事件流仍报错，不修剪历史。
+
+Windows 下读取和替换索引文件可能短暂互斥。脚本对受影响的文件打开或原子替换最多重试五次，总等待约 310 毫秒。重试只针对派生文件，目标变更或持续失败时保留错误。页面读取失败会提示并定期刷新，不能把上次成功画面当作最新状态。
 
 可选 HTTP 兼容入口是 serve RUN_DIR --port 0，前台显示地址，Ctrl+C 停止；它不属于默认静态流程，不自动运行或长期保留。若明确选择该入口，主调度者负责记录和结束自己启动的服务。
 

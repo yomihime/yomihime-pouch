@@ -37,7 +37,8 @@ class PipelineTests(unittest.TestCase):
         self.processes = IsolatedProcesses(self)
         self.temp = tempfile.TemporaryDirectory(prefix="pipeline-unit-")
         self.addCleanup(self.temp.cleanup)
-        self.base = Path(self.temp.name)
+        # Windows may spell TEMP differently from its resolved directory.
+        self.base = Path(self.temp.name).resolve()
         self.run = self.base / "run"
         self.evidence = self.base / "result.txt"
         self.evidence.write_text("合成结果\n", encoding="utf-8")
@@ -72,6 +73,116 @@ class PipelineTests(unittest.TestCase):
         with self.assertRaises(pipeline.PipelineError):
             callback()
         self.assertEqual(before, (self.run / "events.jsonl").read_bytes())
+
+    def test_check_plan_uses_complete_start_rules_without_creating_run(self):
+        source = self.base / "plan.json"
+        good = plan()
+        invalid = plan()
+        invalid["rounds"][-1]["gates"][0]["required"] = False
+        for content, expected in [(json.dumps(good), 0), (json.dumps(invalid), 2),
+                                  ('{"rounds":[],"rounds":[]}', 2), ('{"rounds":[]}', 2)]:
+            source.write_text(content, encoding="utf-8")
+            before = set(self.base.rglob("*"))
+            result = self.processes.run(
+                [sys.executable, str(SCRIPT), "check-plan", "--file", str(source)],
+                cwd=self.base, capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(result.returncode, expected, result.stderr)
+            self.assertEqual(before, set(self.base.rglob("*")))
+            self.assertEqual(source.read_text(encoding="utf-8"), content)
+            if expected == 0:
+                self.assertEqual(json.loads(result.stdout), {"rounds": 2, "tasks": 4, "gates": 3})
+            else:
+                self.assertFalse(result.stdout)
+                self.assertIn("pipeline:", result.stderr)
+
+    def test_next_suggests_only_a_disjoint_batch_and_respects_all_running_tasks(self):
+        definition = plan()
+        tasks = definition["rounds"][0]["tasks"]
+        tasks.extend([{"id": "folder", "title": "Parent", "writes": ["Src"]},
+                      {"id": "browser", "title": "Conflict", "resources": ["BROWSER"]},
+                      {"id": "all", "title": "Entire tree", "writes": ["."]}])
+        self.start(definition)
+        state = self.state()
+        original = copy.deepcopy(state)
+        hints = pipeline.next_batch(state)
+        self.assertEqual(state, original)
+        self.assertEqual(hints["tasks"], ["a", "b", "optional"])
+        self.assertEqual(hints["deferred"], ["folder", "browser", "all"])
+        self.assertIsNone(hints["gate"])
+        self.node("task", "folder", "running")
+        self.node("task", "browser", "running")
+        hints = pipeline.next_batch(self.state())
+        self.assertEqual(hints["running"], ["folder", "browser"])
+        self.assertEqual(hints["tasks"], ["optional"])
+        self.assertEqual(hints["deferred"], ["a", "b", "all"])
+        for task_id in hints["tasks"]:
+            self.node("task", task_id, "running")
+        self.assertEqual(pipeline.next_batch(self.state())["tasks"], [])
+
+    def test_next_freezes_on_failure_until_return_and_preserves_inflight(self):
+        self.start()
+        self.node("task", "a", "running")
+        self.node("task", "b", "running")
+        self.node("task", "a", "failed", note="integration")
+        for status, decision in [("needs_decision", None), ("consulting", "consult"), ("blocked", "block")]:
+            if decision:
+                self.call("decide", decision=decision, note="diagnose")
+            hints = pipeline.next_batch(self.state())
+            self.assertEqual(hints["status"], status)
+            self.assertEqual(hints["failed"], ["a"])
+            self.assertEqual(hints["running"], ["b"])
+            self.assertEqual(hints["tasks"], [])
+            self.assertIsNone(hints["gate"])
+        self.node("task", "b", "passed", candidate="c1", evidence_paths=[str(self.evidence)])
+        self.assertEqual(pipeline.next_batch(self.state())["tasks"], [])
+        self.call("decide", decision="return", round_id="r1", note="retest")
+        hints = pipeline.next_batch(self.state())
+        self.assertEqual(hints["attempt"], 2)
+        self.assertEqual(hints["tasks"], ["a", "b", "optional"])
+        self.assertEqual(hints["failed"], [])
+
+    def test_next_orders_gates_and_never_proposes_work_in_draft_or_after_completion(self):
+        def check(tasks, gate, running=None):
+            hints = pipeline.next_batch(self.state())
+            self.assertEqual(hints["tasks"], tasks)
+            self.assertEqual(hints["gate"], gate)
+            self.assertEqual(hints["running"], running or [])
+        check([], None)
+        self.start()
+        self.pass_node("task", "a")
+        self.pass_node("task", "b")
+        check(["optional"], None)
+        self.node("task", "optional", "skipped", note="unneeded")
+        check([], "review")
+        self.node("gate", "review", "running")
+        check([], None, ["review"])
+        self.node("gate", "review", "passed", candidate="c1", evidence_paths=[str(self.evidence)])
+        check([], "review2")
+        self.pass_node("gate", "review2")
+        check(["c"], None)
+        self.pass_node("task", "c")
+        check([], "test")
+        self.pass_node("gate", "test")
+        check([], None)
+
+    def test_next_cli_is_compact_and_does_not_append_or_publish(self):
+        self.start()
+        self.call("note", entity_id="a", note="private note")
+        files = [self.run / "events.jsonl", self.run / "observer" / "state.js"]
+        before = [path.read_bytes() for path in files]
+        result = self.processes.run([sys.executable, str(SCRIPT), "status", str(self.run), "--next"],
+                                    capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(before, [path.read_bytes() for path in files])
+        hints = json.loads(result.stdout)
+        state = self.state()
+        self.assertEqual(hints, pipeline.next_batch(state))
+        self.assertEqual(hints["revision"], state["revision"])
+        self.assertEqual(hints["run_id"], state["run_id"])
+        self.assertTrue(hints["demo"])
+        self.assertNotIn("private note", result.stdout)
+        self.assertNotIn("events", hints)
+        self.assertNotIn("rounds", hints)
 
     def test_drafts_can_be_revised_but_execution_freezes_structure(self):
         self.call("plan", plan={"rounds": []})

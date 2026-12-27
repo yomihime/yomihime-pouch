@@ -16,7 +16,7 @@
 
 Python 3.9+，仅标准库，无需安装依赖。按[示例与目录](references/examples.md)中的命令在仓库根生成离线示例页面。HTML 从 [虚构示例源](assets/demo.json) 生成，只维护 JSON 与 viewer 源，不手工修改 HTML。
 
-完整的 Windows PowerShell 与 macOS/Linux 命令、目录条件及页面操作见 [示例与目录](references/examples.md)。输出文件必须尚不存在；不删除或覆盖旧文件，选择受控且稳定的目录。POSIX 拒绝祖先符号链接与 `..`；Windows 后备路径仅经模拟回归，未做原生 Windows 实测。写入失败可能留下部分新文件，先核对再换新名称重试。
+完整的 Windows PowerShell 与 macOS/Linux 命令、目录条件及页面操作见 [示例与目录](references/examples.md)。输出文件必须尚不存在。选择受控且稳定的目录。POSIX 拒绝祖先符号链接与 `..`，Windows 排他新建但不固定祖先目录。写入失败可能留下部分新文件，先核对再换新名称重试。
 
 页面是带源修订的只读快照，不自动同步或写回；动效不代表实时运行或验收通过。规范源、状态、入口与清理保护以 [SKILL.md](SKILL.md) 和 [结构规范](references/source-contract.md) 为准。
 
@@ -58,7 +58,7 @@ python -m unittest discover -s skills/architecture-design/tests -v
 node skills/architecture-design/tests/test_viewer_dom.cjs
 ```
 
-后者使用模拟 DOM，不能代替真实浏览器排版、截图或 CSP 验证。原生 Windows 运行和真实浏览器视觉验收仍需在目标环境核验。
+后者使用模拟 DOM。实际交付时在目标环境检查页面能否离线打开、下钻和返回，再核对排版、键盘操作与控制台错误。
 
 ## 参考与致谢
 

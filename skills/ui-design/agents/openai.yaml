@@ -1,4 +1,4 @@
 interface:
   display_name: "UI Design"
-  short_description: "提取现有设计规范，设计并验证界面"
-  default_prompt: "使用 $ui-design 检查实际界面和现有规范，区分现状与建议；保持既有视觉与行为，只在我授权的范围内设计或修改，并说明验证结果。"
+  short_description: "提取实际界面规范，设计或修复布局与交互，并验证可访问性"
+  default_prompt: "使用 $ui-design，核对实际界面和已有规范，区分观察、局部改进建议和可验证的结果。"

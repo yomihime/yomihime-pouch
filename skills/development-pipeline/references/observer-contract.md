@@ -19,6 +19,7 @@ completed 后停止轮询与陈旧检查，自动生成单文件 report.html，�
 可选兼容 HTTP 服务只绑定 127.0.0.1，GET /api/state，禁止 HTTP 写入、命令执行和任意文件读取；该服务前台运行，由启动者结束，不属于默认静态路径。
 
 ```text
+pipeline.py check-plan --file PLAN_JSON
 pipeline.py init RUN_DIR --title TITLE [--demo] [--project-root PATH]
 pipeline.py plan RUN_DIR --file PLAN_JSON
 pipeline.py start RUN_DIR
@@ -26,13 +27,28 @@ pipeline.py task RUN_DIR TASK_ID running|passed|failed|skipped [--note TEXT] [--
 pipeline.py gate RUN_DIR GATE_ID running|passed|failed|skipped [--note TEXT] [--evidence PATH] [--candidate ID]
 pipeline.py decide RUN_DIR consult|return|block [--round ROUND_ID] --note TEXT [--quiesced]
 pipeline.py note RUN_DIR --target ID --text TEXT
-pipeline.py status RUN_DIR [--json|--mermaid]
+pipeline.py status RUN_DIR [--next|--json|--mermaid]
 pipeline.py view RUN_DIR
 pipeline.py index PROJECT_ROOT
 pipeline.py serve RUN_DIR [--port PORT]
 ```
 
 规划中可重复 plan，随每次定义事件逐步绘图；尚不完整的草案可以展示，start 才执行完整准入校验。执行中的结构不可静默改写。各 mutating 命令只输出简短标准事件摘要，主调度者在对话转发；结构变化时可附 Mermaid，不必每步重新描述整图。后台网页不能自行向聊天发送消息。
+
+`check-plan` 用 start 的完整结构规则检查 JSON。成功返回轮次、任务、检查点数，失败返回 2 并写 stderr。不建立运行，不代表依赖、权限、文件真实身份或验收已核实。它不影响用 plan 暂存不完整草稿。
+
+### 最小调度视图
+
+`status RUN_DIR --next` 在现有运行锁下重放事件。返回 run_id、demo、revision、attempt、status、current_round 和下面五项。空列表或 null 表示没有相应节点。该视图不改事件或页面，既有 status 可能创建锁文件。完整证据、项目路径与计划内容仍查 `--json`。
+
+| 字段 | 含义 |
+| --- | --- |
+| tasks | 仅 running 状态。先排除与所有在途任务冲突的项，再按计划顺序贪心选一批互不冲突的 pending 任务 ID |
+| deferred | 因与在途或本批已选任务的写入范围或资源冲突而暂缓的任务 ID |
+| gate | 所有任务已通过或按规则跳过后，下一个待启动检查点 ID。按顺序一次一个 |
+| running、failed | 当前轮真实在途与失败的任务或检查点 ID。存在失败时只收在途终态，无建议新任务 |
+
+空批次也可能在等结果、决策或启动，先看 status。建议含可选节点，不代表要运行它们或可以自动跳过。调度者仍须核对任务输入、资源别名、容量、授权和检查点。查询不占用资源，其他执行者可能在查询后改变状态。上报仍以锁内校验为准，冲突后重新读取。
 
 ## 计划 JSON
 

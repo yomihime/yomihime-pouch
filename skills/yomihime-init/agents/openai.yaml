@@ -1,4 +1,4 @@
 interface:
   display_name: "yomihime init"
-  short_description: "检查技能源与版本，安全初始化统一工作区并整理旧项目的 Agent 材料"
-  default_prompt: "调用 yomihime-init 技能，先检查 GitHub 技能源，再盘点并安全更新本地技能，初始化 .agent-workspace，并保留原件与证据地整理旧项目材料，不修改项目代码。"
+  short_description: "核对技能来源、真实安装和版本，保护定制并按授权整理项目工作区"
+  default_prompt: "使用 $yomihime-init，先检查上游与实际安装，分开列出可用性和版本差异，只在授权范围内同步和整理。"

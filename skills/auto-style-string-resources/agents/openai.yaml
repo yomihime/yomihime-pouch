@@ -1,4 +1,4 @@
 interface:
   display_name: "Auto Style String Resources"
-  short_description: "Audit and improve user-facing text safely"
-  default_prompt: "Use $auto-style-string-resources to audit UI copy, localization, and documentation; propose clear, natural edits while preserving meaning and constraints; and apply changes only within my authorized scope."
+  short_description: "按真实调用审计多语言文案，给出分级候选并批量核对格式约束"
+  default_prompt: "使用 $auto-style-string-resources，按实际场景审计用户可见文案，给出分级改写候选并核对占位符。"

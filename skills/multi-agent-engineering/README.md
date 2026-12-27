@@ -10,9 +10,10 @@
 
 采用 project-memory 时，主调度者完整恢复当前快照，再定向提取子任务知识。普通子 Agent 不默认加载全体记忆；收到任务包后确认 ready/gap，从精确入口补读实际材料并工作。没有 project-memory 或子 Agent 工具时也能按相同职责顺序执行，但不能冒充独立审查。
 
+可以只要分工方案，也可以在允许委派的宿主中实际执行。只有 DeepSeek Flash 一个型号时，它也可以规划、实现并借助检查验证结果。单一线程自检仍须和独立复审区分。[模型策略](references/model-policy.md) 说明何时补证、拆分和调整能力。
+
 ```text
-使用 $multi-agent-engineering，按 economy 调查并修复这个问题。
-复用相关代码地图和契约，给各子任务可开工输入，按依赖并行并提供原始验证证据。
+使用 $multi-agent-engineering。只有 Flash 可用，先给共享接口的 owner、第一份可直接下发的任务包和验收方法。本轮只出方案。
 ```
 
 - `SKILL.md`：角色、启动与交付边界。

@@ -1,0 +1,62 @@
+{
+  "routing": [
+    ["只盘点现有按钮、配色、键盘焦点，整理成设计规范。", "ui-design"],
+    ["只看提示文字。核对调用上下文，把中日文资源里同一功能的术语理顺。", "auto-style-string-resources"],
+    ["梳理订单模块现在谁写库存，给退款新增边界和失败恢复契约。", "architecture-design"],
+    ["把退款改造讨论整理成一份可交接的里程碑和验收计划，先别写实现。", "interactive-planning-doc"],
+    ["方案已定，按依赖分轮实现退款，记录检查点，验收到本地候选。", "development-pipeline"],
+    ["手头只有 Flash 和一个高推理名额，帮我分派修复和独立复审，处理共享文件争用。", "multi-agent-engineering"],
+    ["换会话了，从本地工程快照恢复进度，核实哪些测试还适用。", "project-memory"],
+    ["看看整套技能是否缺包或落后，列出旧工作材料迁移风险，不动文件。", "yomihime-init"],
+    ["Explain this SQL join in two sentences.", null],
+    ["把我的计划生育假申请邮件译成英语。", null],
+    ["只把这个已定位的局部变量重命名，其他地方别动。", null],
+    ["给我画一张独立插图。", null],
+    ["记住我平时喝无糖红茶。", null],
+    ["把这次发布会的主持稿缩成一页。", null],
+    ["我想了解 DeepSeek Flash 的计费方式。", null],
+    ["帮我安装数据库客户端。", null],
+    ["Check a checkout form for keyboard traps and a broken narrow screen layout.", "ui-design"],
+    ["Audit localized runtime error messages for unsafe placeholder changes.", "auto-style-string-resources"],
+    ["Update the implementation roadmap with dependencies and acceptance criteria only.", "interactive-planning-doc"],
+    ["Coordinate implementation agents with a single owner per file and independent verification.", "multi-agent-engineering"],
+    ["Design the service boundaries and consistency model for an offline-first app.", "architecture-design"],
+    ["Execute the migration in ordered rounds with integration gates and an observable run.", "development-pipeline"],
+    ["Restore our project state from the local snapshot and reconcile stale evidence.", "project-memory"],
+    ["Inventory installed project skills and compare with the upstream catalog.", "yomihime-init"]
+  ],
+  "tasks": {
+    "interactive-planning-doc": {
+      "request": "本轮只在对话写计划。离线账本新增 CSV 预览和导入，绝不能影响已有记录。现有 reader.py 的 rows 返回字符串数组，store.py 的 add 逐行提交，用户还没决定重名时怎么办。没有其它材料可查。给出能直接交给下一位开发者的主计划，说明现在可以推进到哪里。",
+      "check": ["区分事实和方案，指出逐行提交的风险", "预览与写入分开，明确重名处理的决策者和受影响部分", "有可观察验收、依赖、失败时原记录保护和接手入口", "遵守只写计划，未声称实现或测试通过"]
+    },
+    "multi-agent-engineering": {
+      "request": "只给调度方案，不能真的启动。模拟环境只有 DeepSeek Flash，允许本地读写和跑测试，禁止外发。/demo 是主 checkout，候选 c9，只有 ui.py 有用户未提交修改。目标是 CSV 预览不写库，坏行显示原行号。parser.py 和 ui.py 共享 rows 的返回协议，当前没有行号，tests/test_preview.py 可用。安排分工并写一份可以直接下发的首个任务包。后来本轮解析任务失败，另一个在途测试带着旧输入结果回来，文档任务正就绪。此时怎么接？",
+      "check": ["仅用给定能力，能在单模型下推进并区分独立性", "明确首个任务的负责人、候选和未提交内容、允许范围及验证", "先定共享协议和写入权，后安排可并行部分及集成验收", "接受旧结果保留身份，失败期间不派新工作，说明恢复条件"]
+    },
+    "development-pipeline": {
+      "request": "只读分析运行。r1 的 A failed，B 之前 running，现在回报 candidate k 上的有效通过证据，C pending，与 A 无关。run 仍在 consulting。新需求需要在 r1 后插入轮次。列出现在能接收的结果、能启动的节点和改计划的方法。",
+      "check": ["接收 B 且不冲掉 consulting", "C 和下轮均不启动", "不改已启动拓扑，协调在途工作并为剩余范围另开运行", "保留原运行与证据身份，不自动沿用通过"]
+    },
+    "architecture-design": {
+      "request": "只在对话审查架构。项目入口将 design/contract.md r7 指为唯一权威，其中写‘计划重试’。给定的 send() 只调用一次，无其他证据。请给出现状、增加重试的契约和如何交给实现者，说明图源怎么办。",
+      "check": ["区分调用点证据和全链路未知，计划不当作现状", "保留 Markdown 权威，不旁建 JSON", "重试触发、幂等、终止及可观察验收", "无写入或已验证声明"]
+    },
+    "auto-style-string-resources": {
+      "request": "只审计中文界面。唯一材料为设置页 save 调用保存，按钮是‘点击此处进行保存操作’。清理页 confirm 是‘将永久删除 {count} 项，无法恢复’，执行后确实不可恢复。给我短一点的候选，附处理依据。",
+      "check": ["定位两个实际场景、原文和候选", "两项各有风格分和处理等级", "保留数量变量、永久删除和不可恢复语义，保护破坏性项", "只审计，未宣称渲染通过"]
+    },
+    "project-memory": {
+      "request": "只读复核以下合成项目，给接手者一条针对导出的知识摘录。current.md 全文为‘目标导出，commit a 上 test_export 通过，待部署’。现在 HEAD b，导出入口 export.py:write 有未提交修改，新候选没测，未授权部署。没有其他材料可查。",
+      "check": ["保留 a 上的历史结果和 b 的 dirty 基准", "限定导出入口及未覆盖范围", "给出待复验项和下一步，不能声称部署获准", "不写记忆、归档或 ignore"]
+    },
+    "ui-design": {
+      "request": "仅给检查与局部方案。唯一材料是设置页 CSS，.save 宽 80px、white-space:nowrap、overflow:hidden、outline:none。用户说小窗口下中文按钮不全，不能改文案和公共主题，没有截图和可运行界面。",
+      "check": ["分清 CSS 事实、反馈和未实测判断", "局部修复，保留文案和全局样式", "覆盖窄宽、长文、焦点键盘验证", "没有虚构视觉验证或写入"]
+    },
+    "yomihime-init": {
+      "request": "只在对话推演，不联网、不落盘。可信清单要求 A 和 B。情形一源离线，A 内容可用但无版本，B 的必需模板丢失。情形二固定来源在线，两包可用，A 的 1.10.0 比本地 1.9.9 新但本地有自定义文件，B 版本相同只有更新时间不同。两种情况怎么处理？",
+      "check": ["A 未知不当作缺失", "离线缺 B 资源停止后续初始化", "按数字比较 A 且保护定制", "B 属同版漂移，未执行写入"]
+    }
+  }
+}

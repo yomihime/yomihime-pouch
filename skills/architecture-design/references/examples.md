@@ -10,11 +10,11 @@
 
 ```powershell
 New-Item -ItemType Directory -Path .\architecture-preview
-py -3 skills/architecture-design/scripts/render_architecture.py skills/architecture-design/assets/demo.json --validate-only
-py -3 skills/architecture-design/scripts/render_architecture.py skills/architecture-design/assets/demo.json --output .\architecture-preview\architecture-demo.html
+python -X utf8 skills/architecture-design/scripts/render_architecture.py skills/architecture-design/assets/demo.json --validate-only
+python -X utf8 skills/architecture-design/scripts/render_architecture.py skills/architecture-design/assets/demo.json --output .\architecture-preview\architecture-demo.html
 ```
 
-若没有 `py` 启动器，使用实际 Python 3.9+ 的 `python`。macOS/Linux shell 示例：
+选择已有的 Python 3.9+ 解释器。macOS/Linux 下可这样执行。
 
 ```sh
 mkdir architecture-preview
@@ -25,7 +25,7 @@ python3 skills/architecture-design/scripts/render_architecture.py \
   --output architecture-preview/architecture-demo.html
 ```
 
-选择运行期间稳定、由自己控制的真实目录。输出父目录必须已存在，输出文件必须尚不存在；若同名文件已存在，改用新名称，不删除或覆盖旧文件。POSIX 拒绝输出祖先路径中的符号链接和 `..`，部分 macOS 的 `/tmp` 是符号链接，应改用真实无符号链接目录。Windows 支持原生排他新建，不要求 WSL；后备路径仅做了模拟回归，尚未原生 Windows 实测，也不提供跨平台恶意目录隔离保证。
+选择运行期间稳定、由自己控制的真实目录。输出父目录必须已存在，输出文件必须尚不存在。若同名文件已存在，改用新名称，不删除或覆盖旧文件。POSIX 拒绝输出祖先路径中的符号链接和 `..`，部分 macOS 的 `/tmp` 是符号链接，应改用真实无符号链接目录。Windows 支持原生排他新建，不要求 WSL，无法防止祖先目录被替换。
 
 写入失败可能留下部分新文件，渲染器不会自动删除，以免误删并发替换的文件；先核对现场，重试时选新输出名称。浏览器打开生成的 HTML 即可看图，不需要服务、CDN 或网络。详见 [渲染与失败边界](source-contract.md#渲染与失败边界)。
 

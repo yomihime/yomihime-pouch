@@ -18,7 +18,7 @@
 
 - `SKILL.md`：技能的主入口。
 - `scripts/draft_string_tree.py`：从特定目录和部分 Python 字串生成启发式草稿，不覆盖所有框架、资源或文档，也可能收录技术字串，需要人工核对和补查。
-- `scripts/check_string_constraints.py`：检查常见占位符、路径和格式约束，但不验证位置参数的顺序，不能替代语义和运行时核对。
+- `scripts/check_string_constraints.py` 检查常见占位符、路径和格式约束，能发现不同格式的匿名 printf 或花括号参数顺序变化。相同格式的实参互换、转义、嵌套格式、业务含义和未覆盖语法仍需核对调用。
 - `agents/openai.yaml`：技能界面元数据。
 
 ## 安装
@@ -40,3 +40,12 @@
 可选扫描与约束脚本仅用标准库，完整扫描能力需要 Python 3.8+；目标源码语法还必须能被当前解释器解析。 具体触发正反例、平台限制与实测范围见 [SKILL.md](SKILL.md#触发示例与运行要求)。
 
 扫描器支持 `i18n/*.json` / `*.jsonl` 和 `gui/`、`core/`、`utils/` 中的 Python 初筛。CLI 退出码为 0（完整，包括有效空项目）、1（部分成功，只输出成功文件）、2（根目录错误或全部失败）；stderr 保留诊断与统计。JSONL 坏行会报告行号并拒绝整个文件，不把部分结果伪装成完整扫描。范围外资源仍需另查。
+
+批量复核时，在技能目录运行 `python scripts/check_string_constraints.py --jsonl pairs.jsonl`。输入使用 UTF-8，每个非空行恰好含 before 和 after 两个字符串。也可用 `--jsonl -` 从标准输入读取。
+
+```jsonl
+{"before":"共 {n} 条记录","after":"共 {n} 条"}
+{"before":"文件 %s 共 %d 项","after":"共 %d 项，文件 %s"}
+```
+
+第二行调换了两个位置参数，工具会返回 1 并指出原始行号与类别。全部匹配返回 0，空批次或任一行格式错误返回 2，不输出部分成功。不能把扫描器的原始候选清单直接当作已配对的文案。

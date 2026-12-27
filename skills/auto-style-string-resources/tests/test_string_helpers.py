@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 from unittest.mock import patch
 import unittest
@@ -81,6 +82,71 @@ class ConstraintCheckerTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertTrue(payload["ok"])
 
+    def test_distinguishable_printf_positions_cannot_swap(self):
+        for a, b in [("%s %d", "%d %s"), ("%02d, %.*f", "%.*f, %02d")]:
+            code, result = self.check(a, b)
+            self.assertEqual(code, 1)
+            self.assertIn("percent_placeholders", result["mismatches"])
+        for a, b in [("%(n)d %(path)s", "%(path)s %(n)d"), ("%1$s: %2$d", "%2$d: %1$s"),
+                     ("选中 %1，共 %L2 条", "全 %L2 件中 %1 件")]:
+            self.assertEqual(self.check(a, b)[0], 0)
+        for placeholder in ("%1", "%L2", "%n", "%2$d", "%.*f", "%lld", "%zu"):
+            self.assertEqual(self.check("值 " + placeholder, "值")[0], 1)
+
+    def test_automatic_brace_fields_preserve_their_format_order(self):
+        for a, b in [("{:d} {}", "{} {:d}"), ("{!r} {:.2f}", "{:.2f} {!r}"),
+                     ("{.name} {[0]}", "{[0]} {.name}")]:
+            with self.subTest(a=a):
+                code, result = self.check(a, b)
+                self.assertEqual(code, 1)
+                self.assertIn("brace_placeholders", result["mismatches"])
+        for a, b in [("{0:d} {1}", "{1} {0:d}"), ("{name} {!r} {price:.2f}", "{price:.2f} {!r} {name}")]:
+            self.assertEqual(self.check(a, b)[0], 0)
+
+    def batch(self, content, *args):
+        return subprocess.run(
+            [sys.executable, str(CONSTRAINTS), "--jsonl", "-", *args],
+            input=content, capture_output=True, env=minimal_environment(), timeout=15)
+
+    def test_batch_summarizes_only_failed_lines_and_categories(self):
+        rows = [{"before": "保存 {n}", "after": "保存しました {n}"},
+                {"before": "失败 {private_name}", "after": "失败"},
+                {"before": "%d %s", "after": "%s %d"}]
+        data = "\r\n\r\n".join(json.dumps(row, ensure_ascii=False) for row in rows).encode("utf-8")
+        result = self.batch(data)
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertEqual(json.loads(result.stdout), {
+            "ok": False, "checked": 3,
+            "issues": [{"line": 3, "categories": ["brace_placeholders"]},
+                       {"line": 5, "categories": ["percent_placeholders"]}]})
+        self.assertNotIn(b"private_name", result.stdout + result.stderr)
+
+    def test_batch_file_and_stdin_agree_on_complete_input(self):
+        data = b'{"before":"","after":"Save"}\n{"before":"{n}","after":"{n} saved"}'
+        result = self.batch(data)
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(json.loads(result.stdout), {"ok": True, "checked": 2, "issues": []})
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "文案.jsonl"
+            source.write_bytes(data)
+            file_result = run_script(CONSTRAINTS, "--jsonl", source)
+            self.assertEqual(file_result.returncode, 0, file_result.stderr)
+            self.assertEqual(json.loads(file_result.stdout), json.loads(result.stdout))
+            self.assertEqual(source.read_bytes(), data)
+
+    def test_batch_rejects_empty_bad_or_mixed_input_without_partial_success(self):
+        good = b'{"before":"ok","after":"yes"}\n'
+        for bad in [b'{', b'\xff', b'[]', b'{"before":"x"}', b'{"before":0,"after":"x"}',
+                    b'{"before":"a","before":"b","after":"c"}', b'{"before":"","after":"","extra":0}']:
+            with self.subTest(bad=bad):
+                result = self.batch(good + bad)
+                self.assertEqual(result.returncode, 2)
+                self.assertIn(b"line 2", result.stderr)
+                self.assertEqual(result.stdout, b"")
+        for result in [self.batch(b" \n"), self.batch(good, "extra")]:
+            self.assertEqual(result.returncode, 2)
+            self.assertEqual(result.stdout, b"")
+
 
 class DraftTreeTests(unittest.TestCase):
     def setUp(self):
@@ -146,6 +212,8 @@ class DraftTreeTests(unittest.TestCase):
         self.assertEqual(len(rows), 1)
         result = run_script(TREE, "--root", self.root, "--locale", "zh_CN", "--max-entries", "1")
         self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("preview: showing 1 of 2", result.stderr)
+        self.assertEqual(run_script(TREE, "--root", self.root, "--max-entries", "-1").returncode, 2)
         self.assertIn("# Draft UI/UX String Tree", result.stdout)
         self.assertIn("Project strings", result.stdout)
         self.assertNotIn("CharaPicker strings", result.stdout)

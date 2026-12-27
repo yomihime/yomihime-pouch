@@ -2,6 +2,8 @@
 
 将需求拆成里程碑、可验收切片和角色任务，用顺序轮次、轮内并行与检查点推进到用户约定的交付终点。
 
+在技能目录执行 `python scripts/pipeline.py check-plan --file assets/demo-plan.json` 可检查一份完整计划，不创建运行。接手已有运行时，`python scripts/pipeline.py status RUN_DIR --next` 仅返回[当前轮的一批建议](references/observer-contract.md#最小调度视图)和在途、失败与冲突节点。建议不预占资源或授予执行权。
+
 每轮有 1-n 个可并行任务及必要的有序检查点；本轮任务和检查点满足条件才开放下一轮。失败由主调度者选择顾问介入、返回指定轮次或记录阻塞，保留失败历史。验证和审查绑定真实候选，不能把局部通过当成集成交付通过。
 
 每个项目的 `.agent-workspace/index.html` 是固定入口，汇集活动运行和已完成或过期的历史运行，并链接到各运行的观察页或最终报告。运行详情按项目与运行隔离：规划时逐步显示流程，执行时读取相邻数据脚本，完成后停止刷新并生成单文件最终报告。索引和详情均由事件派生，显示上报事实而非进程存活证明。Python 标准库 CLI 记录事件并更新投影，默认无需服务、端口、前端构建或第三方依赖；它不代替 Agent 调度与实际测试。
@@ -28,4 +30,6 @@
 
 ## 运行条件与触发边界
 
-观察器 CLI 需要 Python 3.9+ 标准库和 assets；文件锁使用 POSIX fcntl 或 Windows msvcrt。 具体触发正反例、平台限制与实测范围见 [SKILL.md](SKILL.md#触发示例与运行要求)。
+观察器 CLI 需要 Python 3.9+ 标准库和 assets，文件锁使用 POSIX fcntl 或 Windows msvcrt。具体用法见 [SKILL.md](SKILL.md#触发示例与运行要求)。
+
+开发者可在具备 Node 和 Playwright 的环境设置 `PIPELINE_BROWSER_TESTS=1`，运行 `tests/test_pipeline_index.py` 的可选浏览器测试。需从可信 PATH 找到 `chromium` 或 Chrome（Windows 下为 `chrome`，Linux 下为 `google-chrome`），且 Node 在测试工作目录中可直接解析 `playwright`。默认启用浏览器沙箱。

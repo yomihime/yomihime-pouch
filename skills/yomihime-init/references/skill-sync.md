@@ -29,7 +29,7 @@
 
 `metadata.updated_at` 是独立的实际修改时间，要求带引号的、真实存在的 UTC `YYYY-MM-DDTHH:MM:SSZ`，包括有效日历日期和秒。不接受其他时区或仅日期；缺失/非法时报告元数据问题，待安装候选必须修正，但不能把它变成版本、零版本或排序依据。本地更新时间异常不改变已合法解析的数值版本大小。文件 mtime、下载时间和 commit 时间也不决定版本。
 
-当前 `1.0.0` 是 PR 待审候选，不是已经发布的声明。目标内容仍须来自本次核验过的固定 SHA；仅出现版本号、`updated_at` 或 Git tag 名称不能证明来源可信，也不授权安装。
+`1.0.0` 是旧日期版本映射的目标基线。每个技能的当前版本以目标固定 SHA 的实际元数据为准。版本号、`updated_at` 或 Git tag 名称本身不能证明来源可信，也不授权安装。
 
 | 本地/远端情况 | 动作 |
 | --- | --- |
@@ -61,7 +61,7 @@
 
 ### 跨平台纯版本值比较
 
-`versions` 只接受两个版本字符串，不读取技能目录、frontmatter、清单或映射，不把输入当文件路径。无需 POSIX 能力，适用于 Windows 等平台的 Python；当前已在 Linux 实测并模拟 Windows 平台分支，**没有完成原生 Windows 实机验证**。从各自权威 `metadata.version` 字段读取值后，在技能根目录运行，例如 Windows 已有 Python 时：
+`versions` 只接受两个版本字符串，不读取技能目录、frontmatter、清单或映射，不把输入当文件路径。无需 POSIX 能力，适用于 Windows 等平台的 Python。从各自权威 `metadata.version` 字段读取值后，在技能根目录运行以下命令。
 
 ```sh
 python scripts/version_advisory.py versions --local "1.9.9" --candidate "1.10.0"

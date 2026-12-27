@@ -234,6 +234,39 @@ def conflict(left, right):
     return bool({value.casefold() for value in left["resources"]} & {value.casefold() for value in right["resources"]})
 
 
+def next_batch(state):
+    """Suggest one conflict-free batch from the journal, without reserving it."""
+    summary = {key: state[key] for key in
+               ("run_id", "demo", "revision", "attempt", "status", "current_round")}
+    summary.update(tasks=[], gate=None, running=[], failed=[], deferred=[])
+    if state["current_round"] is None:
+        return summary
+    round_ = next(r for r in state["rounds"] if r["id"] == state["current_round"])
+    nodes = round_["tasks"] + round_["gates"]
+    for status in ("running", "failed"):
+        summary[status] = [n["id"] for n in nodes if n["status"] == status]
+    if state["status"] != "running":
+        return summary
+
+    # Account for all in-flight writers first, even later ones in plan order.
+    occupied = [n for n in round_["tasks"] if n["status"] == "running"]
+    for task in round_["tasks"]:
+        if task["status"] != "pending":
+            continue
+        if any(conflict(task, other) for other in occupied):
+            summary["deferred"].append(task["id"])
+        else:
+            summary["tasks"].append(task["id"])
+            occupied.append(task)
+    if all(done(task) for task in round_["tasks"]):
+        for gate in round_["gates"]:
+            if not done(gate):
+                if gate["status"] == "pending":
+                    summary["gate"] = gate["id"]
+                break
+    return summary
+
+
 def apply_event(state, event):
     require(isinstance(event, dict), "event must be an object")
     require(type(event.get("seq")) is int and event["seq"] == (state["revision"] + 1 if state else 1), "invalid event sequence")
@@ -464,8 +497,32 @@ def mutate(run_dir, kind, **payload):
     return event, next_state
 
 
-def atomic_text(path, content):
+def projection_identity(path):
     require(not path.is_symlink(), f"observer output cannot be a symlink: {path}")
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return None
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns
+
+
+def projection_io(operation):
+    """Retry one open/replace on Windows sharing contention, never an event."""
+    delays = iter((0.01, 0.02, 0.04, 0.08, 0.16))
+    while True:
+        try:
+            return operation()
+        except PermissionError as error:
+            # CRT open() can return EACCES without a native winerror.
+            delay = next(delays, None)
+            if (sys.platform != "win32" or delay is None
+                    or getattr(error, "winerror", None) not in (None, 5, 32, 33)):
+                raise
+            time.sleep(delay)
+
+
+def atomic_text(path, content):
+    previous = projection_identity(path)
     temporary = None
     try:
         with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", newline="\n", dir=path.parent, suffix=".tmp", delete=False) as handle:
@@ -473,7 +530,10 @@ def atomic_text(path, content):
             handle.write(content)
             handle.flush()
             os.fsync(handle.fileno())
-        os.replace(temporary, path)
+        def publish():
+            require(projection_identity(path) == previous, f"observer output changed during write: {path}")
+            os.replace(temporary, path)
+        projection_io(publish)
     finally:
         if temporary is not None and temporary.exists():
             temporary.unlink()
@@ -594,7 +654,7 @@ def build_index(work_dir):
             require(not output.is_symlink(), f"index output cannot be a symlink: {output}")
             if output.exists():
                 require(output.is_file(), f"refusing to overwrite unowned index output: {output}")
-                with output.open("rb") as existing:
+                with projection_io(lambda: output.open("rb")) as existing:
                     require(existing.read(len(signature)) == signature.encode("ascii"),
                             f"refusing to overwrite unowned index output: {output}")
         # The data file is replaced first: a reader sees a complete old or new
@@ -758,19 +818,33 @@ def main(argv=None):
             group = sub.add_mutually_exclusive_group()
             group.add_argument("--json", action="store_true")
             group.add_argument("--mermaid", action="store_true")
+            group.add_argument("--next", action="store_true",
+                               help="compact JSON for one non-conflicting batch, without starting work")
         elif command == "serve":
             sub.add_argument("--port", type=int, default=8765)
     index = commands.add_parser("index", help=f"rebuild the project {WORKSPACE_NAME} index")
     index.add_argument("project_root", help=f"project root containing {WORKSPACE_NAME}")
+    check = commands.add_parser("check-plan", help="validate a complete plan without creating a run")
+    check.add_argument("--file", required=True)
     args = parser.parse_args(argv)
     try:
         if args.command == "index":
             project_root = Path(args.project_root).resolve()
             require(project_root.is_dir(), "project root must exist")
             print(build_index(project_root / WORKSPACE_NAME))
+        elif args.command == "check-plan":
+            plan = normalize_plan(strict_json(Path(args.file).read_text(encoding="utf-8")), complete=True)
+            print(json.dumps({"rounds": len(plan["rounds"]),
+                              "tasks": sum(len(r["tasks"]) for r in plan["rounds"]),
+                              "gates": sum(len(r["gates"]) for r in plan["rounds"])}))
         elif args.command == "status":
             state = read_state(args.run_dir)
-            print(json.dumps(state, ensure_ascii=False, indent=2) if args.json else mermaid(state) if args.mermaid else markdown(state))
+            if args.next:
+                print(json.dumps(next_batch(state), ensure_ascii=False, separators=(",", ":")))
+            elif args.json:
+                print(json.dumps(state, ensure_ascii=False, indent=2))
+            else:
+                print(mermaid(state) if args.mermaid else markdown(state))
         elif args.command == "view":
             print(build_observer(args.run_dir))
         elif args.command == "serve":
