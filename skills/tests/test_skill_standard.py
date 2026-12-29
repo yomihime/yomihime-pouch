@@ -22,7 +22,7 @@ class SkillStandardTests(unittest.TestCase):
 
     def test_each_skill_has_release_version_update_time_author_and_license(self):
         entries = sorted(SKILLS.glob('*/SKILL.md'))
-        self.assertEqual(len(entries), 8)
+        self.assertEqual(len(entries), 9)
         version_pattern = r'(?:0|[1-9][0-9]{0,8})(?:\.(?:0|[1-9][0-9]{0,8})){2}'
         for entry in entries:
             with self.subTest(skill=entry.parent.name):

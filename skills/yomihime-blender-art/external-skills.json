@@ -1,0 +1,62 @@
+[
+  {
+    "name": "blender-core",
+    "description": "确认 Blender 版本和可用工具，选择连接当前场景或在后台处理工程副本。",
+    "url": "https://github.com/EL4CTEO/blender-skills/tree/main/skills/blender-core"
+  },
+  {
+    "name": "anime-character-3d",
+    "description": "按原画塑造脸型、头身比例、手脚和主发束，用固定机位对照轮廓，检查动作中的衣层相交。",
+    "url": "https://github.com/thebsf/anime-character-3d"
+  },
+  {
+    "name": "blender-retopology-uv",
+    "description": "整理眼口、肘膝等变形部位的布线，展开并排列素体和衣物的 UV，统一贴图精度。",
+    "url": "https://github.com/EL4CTEO/blender-skills/tree/main/skills/blender-retopology-uv"
+  },
+  {
+    "name": "blender-character-rigging",
+    "description": "搭建骨架、绑定网格并调整蒙皮权重，用抬肩、屈肘和屈膝等姿势检查关节塌陷。",
+    "url": "https://github.com/EL4CTEO/blender-skills/tree/main/skills/blender-character-rigging"
+  },
+  {
+    "name": "blender-facial-shapekeys",
+    "description": "制作眨眼、口型和表情形态键，检查左右对称、组合表情和驱动是否让网格正确变形。",
+    "url": "https://github.com/EL4CTEO/blender-skills/tree/main/skills/blender-facial-shapekeys"
+  },
+  {
+    "name": "blender-clothing",
+    "description": "逐件传递衣服的蒙皮权重和体型变化，抽查动作中身体与贴身衣物、相邻衣层之间的穿模。",
+    "url": "https://github.com/EL4CTEO/blender-skills/tree/main/skills/blender-clothing"
+  },
+  {
+    "name": "blender-hair-grooming",
+    "description": "用引导曲线梳理耳毛、尾毛等绒毛，或制作用于实时显示的发片和贴图图集。",
+    "url": "https://github.com/EL4CTEO/blender-skills/tree/main/skills/blender-hair-grooming"
+  },
+  {
+    "name": "blender-stylized-npr",
+    "description": "制作日系三渲二的明暗分区、轮廓光和描边，检查转头时脸部阴影和线条是否稳定。",
+    "url": "https://github.com/EL4CTEO/blender-skills/tree/main/skills/blender-stylized-npr"
+  },
+  {
+    "name": "blender-scene-setup",
+    "description": "统一角色、房间和道具的单位、原点与集合，排查变换异常和缺失的外部文件。",
+    "url": "https://github.com/EL4CTEO/blender-skills/tree/main/skills/blender-scene-setup"
+  },
+  {
+    "name": "blender-hardsurface-modeling",
+    "description": "制作桌椅、电脑、麦克风和硬质饰品，用倒角、布尔和法线调整硬表面的轮廓与接缝。",
+    "url": "https://github.com/EL4CTEO/blender-skills/tree/main/skills/blender-hardsurface-modeling"
+  },
+  {
+    "name": "blender-camera-framing",
+    "description": "匹配立绘对照视角和插画构图，检查人物、发梢和手持道具在动作中是否出框或被裁切。",
+    "url": "https://github.com/EL4CTEO/blender-skills/tree/main/skills/blender-camera-framing"
+  },
+  {
+    "name": "blender-asset-qa",
+    "description": "交付前排查法线、破洞、重叠面、悬空零件、UV、蒙皮和贴图问题，输出多角度检查图。",
+    "url": "https://github.com/EL4CTEO/blender-skills/tree/main/skills/blender-asset-qa"
+  }
+]

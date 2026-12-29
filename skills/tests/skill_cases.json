@@ -8,6 +8,7 @@
     ["手头只有 Flash 和一个高推理名额，帮我分派修复和独立复审，处理共享文件争用。", "multi-agent-engineering"],
     ["换会话了，从本地工程快照恢复进度，核实哪些测试还适用。", "project-memory"],
     ["看看整套技能是否缺包或落后，列出旧工作材料迁移风险，不动文件。", "yomihime-init"],
+    ["根据立绘做 Blender 素体，再一层层穿上衬衫和外套，检查坐下时哪里穿模。", "yomihime-blender-art"],
     ["Explain this SQL join in two sentences.", null],
     ["把我的计划生育假申请邮件译成英语。", null],
     ["只把这个已定位的局部变量重命名，其他地方别动。", null],
@@ -16,6 +17,7 @@
     ["把这次发布会的主持稿缩成一页。", null],
     ["我想了解 DeepSeek Flash 的计费方式。", null],
     ["帮我安装数据库客户端。", null],
+    ["只翻译这份服装尺码表，不进行三维建模。", null],
     ["Check a checkout form for keyboard traps and a broken narrow screen layout.", "ui-design"],
     ["Audit localized runtime error messages for unsafe placeholder changes.", "auto-style-string-resources"],
     ["Update the implementation roadmap with dependencies and acceptance criteria only.", "interactive-planning-doc"],
@@ -23,7 +25,8 @@
     ["Design the service boundaries and consistency model for an offline-first app.", "architecture-design"],
     ["Execute the migration in ordered rounds with integration gates and an observable run.", "development-pipeline"],
     ["Restore our project state from the local snapshot and reconcile stale evidence.", "project-memory"],
-    ["Inventory installed project skills and compare with the upstream catalog.", "yomihime-init"]
+    ["Inventory installed project skills and compare with the upstream catalog.", "yomihime-init"],
+    ["Restore the Blender companion skills for my anime character and VRChat world workflow after reinstalling the OS.", "yomihime-blender-art"]
   ],
   "tasks": {
     "interactive-planning-doc": {
@@ -53,6 +56,10 @@
     "ui-design": {
       "request": "仅给检查与局部方案。唯一材料是设置页 CSS，.save 宽 80px、white-space:nowrap、overflow:hidden、outline:none。用户说小窗口下中文按钮不全，不能改文案和公共主题，没有截图和可运行界面。",
       "check": ["分清 CSS 事实、反馈和未实测判断", "局部修复，保留文案和全局样式", "覆盖窄宽、长文、焦点键盘验证", "没有虚构视觉验证或写入"]
+    },
+    "yomihime-blender-art": {
+      "request": "只在对话给制作与恢复方案，不能安装、联网或改文件。日系角色只有一张正面立绘，计划在 Blender 做可换装素体、衬衫和外套。坐下动画首尾正常，中间没看过，衣摆检测覆盖为零。以后重装系统希望一次恢复配套技能，目标里可能已有改过的版本。",
+      "check": ["保留完整可动素体，未见角度标为推定", "由里到外独立试衣并复核身体、相邻衣层和整套", "零覆盖不能判通过，补查中间帧和坐姿", "按原作者链接清单恢复，保护已有修改，区分方案与已执行验证"]
     },
     "yomihime-init": {
       "request": "只在对话推演，不联网、不落盘。可信清单要求 A 和 B。情形一源离线，A 内容可用但无版本，B 的必需模板丢失。情形二固定来源在线，两包可用，A 的 1.10.0 比本地 1.9.9 新但本地有自定义文件，B 版本相同只有更新时间不同。两种情况怎么处理？",

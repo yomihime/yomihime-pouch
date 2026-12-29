@@ -2,7 +2,7 @@
 
 把计划和交接的线索轻轻收好，留给下次开工的自己。这里是 yomihime 的小小工具箱，陪项目一点点完善。
 
-本文介绍技能的公共约定、运行要求和评估结果。八个技能从 **1.0.0** 建立独立基线。每次评估只适用于所列候选，版本号和测试记录均不证明已发布或安装。作者为 **yomihime（如月怜） <evenia@evenia.moe>**。请从 [技能目录](./README.md) 选用技能，维护规则以 [SKILL_STANDARD.md](./SKILL_STANDARD.md) 为准。2026-11 的 PR 与评估记录保留为历史资料。
+本文介绍技能的公共约定、运行要求和评估结果。每个技能从 **1.0.0** 建立独立基线。每次评估只适用于所列候选，版本号和测试记录均不证明已发布或安装。作者为 **yomihime（如月怜） <evenia@evenia.moe>**。请从 [技能目录](./README.md) 选用技能，维护规则以 [SKILL_STANDARD.md](./SKILL_STANDARD.md) 为准。历史八项评估不包含后来加入的 Blender 技能。
 
 ## 技能集合
 
@@ -15,6 +15,7 @@
 | [multi-agent-engineering](./multi-agent-engineering/SKILL.md) | 分工、单一写入权、交接和独立审查 | 没有调度工具时不虚构独立 Agent |
 | [project-memory](./project-memory/SKILL.md) | 保存当前状态与恢复必需上下文 | 只读检查不自动改写记忆或项目文件 |
 | [ui-design](./ui-design/SKILL.md) | 复用界面规范，设计并验证可访问性 | 截图或 DOM 检查不等于端到端验证 |
+| [yomihime-blender-art](./yomihime-blender-art/SKILL.md) | 按原画制作可动素体、逐层试衣和复核场景，按清单恢复外部技能 | 文件核对、宿主发现、视觉验收和 VRChat 客户端测试分别记录 |
 | [yomihime-init](./yomihime-init/SKILL.md) | 检查所需技能、版本和安全工作区布局 | 保留本地定制，源不可核验时明确记录 |
 
 每个技能都可以单独安装。跨技能协作是可选能力，所需依赖须在各自包中明确声明。详细触发正反例和权限边界见各技能自身的 `SKILL.md`。
@@ -40,7 +41,7 @@ skills/
   tests/                     # 仓库维护检查，不是单技能运行依赖
 ```
 
-- 目录名与 frontmatter `name` 一致。`metadata.author` 保留作者身份；唯一版本权威为字符串 `metadata.version`，采用 `MAJOR.MINOR.PATCH`，三个非负整数不允许前导零，每段最多 9 位，不附带 prerelease 或 build 字段。八个技能各自从 `"1.0.0"` 建立独立版本基线，之后按各自变化递增，不要求永远同步。
+- 目录名与 frontmatter `name` 一致。`metadata.author` 保留作者身份。唯一版本权威为字符串 `metadata.version`，采用 `MAJOR.MINOR.PATCH`，三个非负整数不允许前导零，每段最多 9 位，不附带 prerelease 或 build 字段。各技能从 `"1.0.0"` 建立独立版本基线，之后按各自变化递增，不要求永远同步。
 - `metadata.updated_at` 单独记录实际内容修订时刻，使用带引号的 UTC `YYYY-MM-DDTHH:MM:SSZ`，不是文件 mtime、下载时间、发布证明或版本排序依据。planning 的英文镜像与主文件保持相同作者、版本和更新时间。
 - 后续兼容修复用 PATCH、向后兼容功能用 MINOR、不兼容契约变化用 MAJOR。尚未发布的同一候选修订可保留目标版本，但需要刷新真实更新时间并重验受影响证据。版本按整数三元组比较，不能按字符串或日期比较。
 - 单独安装要保留该技能实际需要的脚本、资源、引用和许可；不复制不存在的依赖、不创建假的输出文件来满足扫描器。
@@ -70,6 +71,7 @@ skills/
 
 ### 真实运行要求
 
+- [Blender 技能恢复与更新](./yomihime-blender-art/references/restore.md)使用 Python 3.9+ 标准库。按原作者链接安装和检查更新需要访问 GitHub，本机可离线核对安装记录。实际建模另需 Blender 和对应上游工具的运行环境。
 - 架构渲染与流水线 helper：Python 3.9+，仅标准库。字串完整扫描：Python 3.8+，仅标准库。这是代码/API 下限核对，不是最低版本实机测试证明。
 - 历史候选在 Linux x86_64、Python 3.12.14 和 3.13.5 上的 18 次 CLI 烟测全部通过；历史回归使用 Python 3.12。本机 Windows 的修复回归、跳过与历史失败见下文，不据此承诺完整平台支持。Python 3.8/3.9 与 macOS 仍未实测。
 - planning、multi-agent、memory、UI 四个技能是文档指导，使用时不需要 Python。init 的指导可独立使用，可选 helper 使用 Python 3.10+ 标准库。纯版本值比较不依赖 POSIX，也不读取目录或给出安装决定。完整目录检查另需 POSIX no-follow 文件描述符能力。原生 Windows 的目录检查明确退出码 2，需人工或宿主工具核验。macOS 与 Python 3.10 最低版本未实测。浏览器交互需 JavaScript，Node DOM 测试为可选开发验证。

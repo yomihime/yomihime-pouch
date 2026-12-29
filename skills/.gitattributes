@@ -1,0 +1,2 @@
+# Keep the local restore source byte-identical to the GitHub archive on Windows.
+yomihime-blender-art/** text=auto eol=lf

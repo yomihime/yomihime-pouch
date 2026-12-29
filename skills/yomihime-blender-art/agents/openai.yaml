@@ -1,0 +1,4 @@
+interface:
+  display_name: "Yomihime · Blender 角色与场景"
+  short_description: "从可动素体逐层试衣，复核日系插画角色与场景，按需派生 VRChat 资产"
+  default_prompt: "使用 $yomihime-blender-art，先核对现有原画、可复用素体和场景，再按从里到外的顺序制作与检查服装，说明本轮验证过的机位和动作。"

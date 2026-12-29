@@ -12,6 +12,18 @@
 
 新建会话，描述想做的事，查看技能工具实际加载的名称和来源。若模型直接回答，可点名重试，例如“使用 interactive-planning-doc，为本地导出写一份只读计划”。[自动调用复测](./tests/README.md#3-测试安装后的自动调用)还会核对正文和附带资源。
 
+### 重装或更新 Blender 建模技能
+
+> 从 yomihime/yomihime-pouch 安装 yomihime-blender-art，按包内 external-skills.json 一起恢复配套 Skill，保留同名本地修改并核对宿主发现结果。
+
+安装这套技能时，由 Agent 按[恢复说明](./yomihime-blender-art/references/restore.md)运行随包脚本。也可以在仓库根目录直接执行以下命令。通用安装器只复制自有包，需要接着运行恢复脚本。普通建模任务不会下载依赖。
+
+```sh
+python -B -X utf8 skills/yomihime-blender-art/scripts/restore.py --install
+```
+
+[外部清单](./yomihime-blender-art/external-skills.json)按制作流程列出技能名称、中文用途和原作者链接。把 `--install` 换成 `--list` 可离线查看表格，`--check` 核对本地安装，`--check-updates` 联网只读检查，`--update` 备份并更新有变化的外部技能。首次安装直接获取链接所指分支的当前内容，保留本地定制。外部内容按各自上游的许可与说明使用。
+
 ## 如何选用
 
 先选能交付当前结果的一个技能。Codex 和 DeepSeek Flash 都可先读该包的 `SKILL.md`。只有涉及的操作需要细则时，再查对应的参考文件。保留任务的硬约束、实际证据和未决项，主调度者恢复项目记忆时仍应读完当前快照。
@@ -40,4 +52,5 @@
 | `multi-agent-engineering` | 单模型分步工作或多模型分工，协调写入、交接与复审。 | [multi-agent-engineering](./multi-agent-engineering/) |
 | `project-memory` | 完整读取本地当前状态快照，改写前归档历史，用短入口恢复工作。 | [project-memory](./project-memory/) |
 | `ui-design` | 提取现有界面规范，设计和验证一致、可访问的界面。 | [ui-design](./ui-design/) |
+| `yomihime-blender-art` | 按原画制作素体、逐层试衣、复核场景，并恢复配套技能。 | [yomihime-blender-art](./yomihime-blender-art/SKILL.md) |
 | `yomihime-init` | 检查技能可用性与版本，安全整理项目工作区。 | [yomihime-init](./yomihime-init/) |
