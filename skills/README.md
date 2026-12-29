@@ -14,7 +14,7 @@
 
 ### 重装或更新 Blender 建模技能
 
-> 从 yomihime/yomihime-pouch 安装 yomihime-blender-art，按包内 external-skills.json 一起恢复配套 Skill，保留同名本地修改并核对宿主发现结果。
+> 从 yomihime/yomihime-pouch 安装 yomihime-blender-art，按包内 external-skills.json 一起恢复默认配套 Skill，保留同名本地修改并核对宿主发现结果。
 
 安装这套技能时，由 Agent 按[恢复说明](./yomihime-blender-art/references/restore.md)运行随包脚本。也可以在仓库根目录直接执行以下命令。通用安装器只复制自有包，需要接着运行恢复脚本。普通建模任务不会下载依赖。
 
@@ -22,7 +22,9 @@
 python -B -X utf8 skills/yomihime-blender-art/scripts/restore.py --install
 ```
 
-[外部清单](./yomihime-blender-art/external-skills.json)按制作流程列出技能名称、中文用途和原作者链接。把 `--install` 换成 `--list` 可离线查看表格，`--check` 核对本地安装，`--check-updates` 联网只读检查，`--update` 备份并更新有变化的外部技能。首次安装直接获取链接所指分支的当前内容，保留本地定制。外部内容按各自上游的许可与说明使用。
+[外部清单](./yomihime-blender-art/external-skills.json)按默认安装、可选安装、仅供参考列出名称、中文用途和原作者链接。默认含布料模拟、几何节点和棚拍试光。动画与 VRChat 工具用 `--install --with-optional` 加装整组，或用 `--install --with-optional blender-animation` 单独加选动画。Anime NPR/PBR LookDev 保留原文，仅供查阅。
+
+把 `--install` 换成 `--list` 可离线查看全部分组，`--check` 核对本地安装，`--check-updates` 联网只读检查，`--update` 备份并更新有变化的外部技能。检查或更新可选项时同样加 `--with-optional` 及所需名称。首次安装获取链接所指分支的当前内容，保留本地定制。外部内容按各自上游的许可与说明使用。
 
 ## 如何选用
 

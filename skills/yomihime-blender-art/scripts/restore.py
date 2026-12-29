@@ -18,6 +18,11 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 SELF = "yomihime-blender-art"
 RECEIPT = f".{SELF}.json"
+GROUPS = {
+    "default": "默认安装",
+    "optional": "可选安装 · 动画与 VRChat（`--with-optional`）",
+    "reference": "仅供参考 · 不安装",
+}
 ACTIONS = {
     "list": "show names, descriptions and original links without accessing the network",
     "check": "inspect local files and install receipts offline (default)",
@@ -76,14 +81,29 @@ def read_manifest(path):
         raise ValueError("expected a nonempty list of skills")
     names, urls = set(), set()
     for entry in entries:
-        if not isinstance(entry, dict) or set(entry) != {"name", "description", "url"}:
-            raise ValueError("each skill needs name, description and url")
+        if not isinstance(entry, dict) or set(entry) - {"group"} != {
+            "name",
+            "description",
+            "url",
+        }:
+            raise ValueError("expected name, description, url and optional group")
         name, description, url = entry["name"], entry["description"], entry["url"]
+        group = entry.get("group", "default")
+        if group not in GROUPS:
+            raise ValueError(f"unknown group for {name}: {group}")
         if not re.fullmatch("[a-z0-9]+(-[a-z0-9]+)*", name) or name == SELF:
             raise ValueError(f"invalid skill: {name}")
         if not isinstance(description, str) or not description.strip():
             raise ValueError(f"missing description: {name}")
-        source(url)
+        if group == "reference":
+            match = re.fullmatch(
+                r"https://github\.com/([\w.-]+/[\w.-]+/blob/[\w.-]+/[\w./-]+\.md)", url
+            )
+            if not match:
+                raise ValueError(f"expected a GitHub document link: {url}")
+            safe_path(match[1])
+        else:
+            source(url)
         if name in names or url in urls:
             raise ValueError(f"duplicate skill name or URL: {name}")
         names.add(name)
@@ -92,11 +112,33 @@ def read_manifest(path):
 
 
 def show_catalog(entries):
-    print("| 技能名称 | 用途 | 原作者链接 |")
-    print("| --- | --- | --- |")
-    for entry in entries:
-        description = " ".join(entry["description"].splitlines()).replace("|", r"\|")
-        print(f"| {entry['name']} | {description} | [GitHub]({entry['url']}) |")
+    for group, title in GROUPS.items():
+        rows = [e for e in entries if e.get("group", "default") == group]
+        if not rows:
+            continue
+        print(f"## {title}\n")
+        print("| 技能名称 | 用途 | 原作者链接 |")
+        print("| --- | --- | --- |")
+        for entry in rows:
+            description = " ".join(entry["description"].splitlines()).replace(
+                "|", r"\|"
+            )
+            print(f"| {entry['name']} | {description} | [GitHub]({entry['url']}) |")
+        print()
+
+
+def selected_links(entries, optional):
+    """Omitting the option selects defaults. An empty argument list adds all extras."""
+    extras = {e["name"] for e in entries if e.get("group") == "optional"}
+    selected = set() if optional is None else set(optional) or extras
+    unknown = selected - extras
+    if unknown:
+        raise ValueError(f"not an optional skill: {', '.join(sorted(unknown))}")
+    return {
+        e["name"]: e["url"]
+        for e in entries
+        if e.get("group", "default") == "default" or e["name"] in selected
+    }
 
 
 def read_receipt(path):
@@ -268,14 +310,14 @@ def publish(dest, pending, current, previous, records):
             print(f"{'updated' if name in changes else 'installed':<11}{name}")
 
 
-def run(dest, action="check"):
+def run(dest, action="check", optional=None):
     if action not in ACTIONS:
         raise ValueError(f"unknown restore action: {action}")
     entries = read_manifest(ROOT / "external-skills.json")
     if action == "list":
         show_catalog(entries)
         return 0
-    links = {entry["name"]: entry["url"] for entry in entries}
+    links = selected_links(entries, optional)
     if action == "fingerprints":
         for name, files, _ in upstream(links, links):
             print(name, digest(files))
@@ -365,6 +407,12 @@ def main():
             help=help_text,
         )
     parser.set_defaults(action="check")
+    parser.add_argument(
+        "--with-optional",
+        nargs="*",
+        metavar="NAME",
+        help="include all optional skills, or only the named ones, alongside defaults",
+    )
     home = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")
     parser.add_argument(
         "--dest",
@@ -374,7 +422,7 @@ def main():
     )
     args = parser.parse_args()
     try:
-        return run(args.dest.expanduser().resolve(), args.action)
+        return run(args.dest.expanduser().resolve(), args.action, args.with_optional)
     except (
         KeyError,
         TypeError,

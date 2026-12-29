@@ -4,7 +4,7 @@
 
 ## 安装或重装
 
-> 请安装 yomihime-blender-art，并按包内原作者链接一起恢复外部 Skill，保留已有修改，核对宿主发现结果。
+> 请安装 yomihime-blender-art，并按包内原作者链接一起恢复默认配套 Skill，保留已有修改，核对宿主发现结果。
 
 取得可信的本包完整目录。可以从仓库 `skills/yomihime-blender-art`、解压的个人备份或已经安装的目录运行。通用安装器只复制自有包，负责安装的 Agent 还要执行恢复。若用户只想安装自有部分，尊重其范围。
 
@@ -14,6 +14,26 @@
 python -B -X utf8 scripts/restore.py --install
 python -B -X utf8 scripts/restore.py --check
 ```
+
+## 可选安装
+
+普通重装只恢复默认组。需要动画、贴图烘焙、实时优化或导出时，在默认组上加选。以下两种方式任选其一。
+
+```sh
+# 仅加选动画，也可用空格分隔多个名称
+python -B -X utf8 scripts/restore.py --install --with-optional blender-animation
+python -B -X utf8 scripts/restore.py --check --with-optional blender-animation
+
+# 加选整组
+python -B -X utf8 scripts/restore.py --install --with-optional
+python -B -X utf8 scripts/restore.py --check --with-optional
+```
+
+`--list` 始终展示全部分组。安装、检查、更新和摘要比对使用相同的选择规则，每次都要显式加选需要处理的可选项。未选的本地目录和记录原样保留。仅供参考的文档不参与上述操作。
+
+## Anime LookDev
+
+从[清单](../external-skills.json)中 `blender-anime-npr-pbr-lookdev` 的原文链接阅读。单独复制该技能目录会缺少它在仓库上层引用的[工作流](https://github.com/Andy294753951/stylized-character-rendering-rnd/blob/main/docs/WORKFLOW.md)、[案例](https://github.com/Andy294753951/stylized-character-rendering-rnd/blob/main/docs/JINSHI_RESPONSIBILITY_CASE_STUDY.md)和[验证框架](https://github.com/Andy294753951/stylized-character-rendering-rnd/blob/main/research/validation-framework_EN.md)。在线可直接沿原文链接跳转。需要离线时，将原仓库完整下载到技能目录之外，保持原有目录结构，从仓库中的 `skills/blender-anime-npr-pbr-lookdev/SKILL.md` 阅读。同一轮使用同一份仓库快照，避免混用不同修订。
 
 ## 检查或更新
 
@@ -31,9 +51,10 @@ python -B -X utf8 scripts/restore.py --check
 - 每个仓库的同一分支共用一次下载。只取清单指定的完整目录和适用的仓库根许可，核对入口名称。脚本不执行下载的代码。原作者的许可与说明仍然适用。Blender、MCP、Unity、VRChat SDK 和模型另行管理。
 - `skills/.yomihime-blender-art.json` 由脚本在本机生成，记录实际安装的原链接、提交号及目录摘要。无需提交或手改。按每个目录的相对路径与字节比较，忽略 `__pycache__`。其他目录更新不会让本项重复安装。`--fingerprints` 可只读查看上游摘要。
 - 本地内容已改、来源变化或检测到 Git 工作副本时保留原件，报告冲突。没有安装记录的同名目录只有与上游完全一致才会补记。自有包更新独立处理，直接用已安装目录运行时本地自有包就是比较基准。
+- 更新自有包时，先核对本机完整目录与原安装提交，保留本地定制。将新提交的完整自有包下载到临时目录并核对，备份旧包和安装记录后再替换自有包。从更新后的包运行 `--install`、`--check` 补齐新增默认项并检查。只想补缺时无需 `--update`。
 - 更新前会在目标目录创建 `.blender-restore-*.zip`，包含待替换的旧目录和更新前的安装记录。下载或核验失败不安装，写入失败尝试回滚。需要手工恢复时先检查备份和当前文件，只复原受影响的目录与对应记录，保留无关改动。
 - 刷新宿主或重开会话，检查技能名称与来源。按需在技能父目录运行 `python -B blender-core/scripts/run_in_blender.py --list`。分别报告文件核对、宿主发现、工具运行和真实工程验收。
 
 ## 调整选用范围
 
-只编辑 `external-skills.json`。每一项填写 `name`（与上游 `SKILL.md` 一致）、`description`（中文说明适用环节和能解决的问题）和 `url`（原作者链接）。单技能仓库用仓库首页，多技能仓库用 `https://github.com/作者/仓库/tree/main/目录`。核对所需文件、同级依赖和使用许可。上游日常更新无需改清单。移除条目不会删除本地文件。
+只编辑 `external-skills.json`。每一项填写 `name`（与上游 `SKILL.md` 一致）、`description`（中文用途）和 `url`（原作者链接）。省略 `group` 时默认安装，`"group": "optional"` 表示可选安装，`"group": "reference"` 仅显示 GitHub 原文链接。单技能仓库用仓库首页，多技能仓库用 `https://github.com/作者/仓库/tree/main/目录`，参考资料用 `blob` 文档链接。核对所需文件、同级依赖和使用许可。上游日常更新无需改清单。移除条目不会删除本地文件。

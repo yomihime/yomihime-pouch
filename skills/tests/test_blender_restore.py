@@ -98,11 +98,43 @@ class RestoreTests(unittest.TestCase):
             self.assertEqual(restore.main(), status, output.getvalue())
         return output.getvalue()
 
+    def grouped_catalog(self):
+        entries = [
+            item if item["name"] == "core" else dict(item, group="optional")
+            for item in self.entries
+        ]
+        entries.append(
+            {
+                "group": "reference",
+                "name": "lookdev",
+                "description": "仅查原文",
+                "url": "https://github.com/demo/notes/blob/main/skills/lookdev/SKILL.md",
+            }
+        )
+        self.manifest.write_text(json.dumps(entries), encoding="utf-8")
+        return entries
+
     def test_real_catalog_has_no_bundled_external_skills(self):
         entries = restore.read_manifest(SKILL / "external-skills.json")
         names = {entry["name"] for entry in entries}
         self.assertIn("blender-clothing", names)
         self.assertIn("anime-character-3d", names)
+        defaults = set(restore.selected_links(entries, None))
+        self.assertTrue(
+            {"blender-simulation", "blender-lighting-lookdev", "blender-geometry-nodes"}
+            <= defaults
+        )
+        all_installs = set(restore.selected_links(entries, []))
+        self.assertEqual(
+            all_installs - defaults,
+            {
+                "blender-animation",
+                "blender-texture-baking",
+                "blender-game-optimization",
+                "blender-export-pipelines",
+            },
+        )
+        self.assertEqual(names - all_installs, {"blender-anime-npr-pbr-lookdev"})
         self.assertEqual(restore.local_files(SKILL).keys(), restore.OWN_FILES)
         workflow = (SKILL / "SKILL.md").read_text(encoding="utf-8")
         referenced = set(
@@ -125,6 +157,90 @@ class RestoreTests(unittest.TestCase):
                 result,
             )
         self.assertEqual(self.manifest.read_bytes(), before)
+        self.downloads.assert_not_called()
+        self.assertFalse(self.dest.exists())
+
+    def test_list_groups_defaults_extras_and_original_reference_offline(self):
+        entries = self.grouped_catalog()
+        result = self.cli("--list")
+        defaults, optional, reference = result.split("## ")[1:]
+        self.assertIn("默认安装", defaults)
+        self.assertIn("| core |", defaults)
+        self.assertIn("可选安装", optional)
+        self.assertIn("| cloth |", optional)
+        self.assertIn("| actor |", optional)
+        self.assertIn("仅供参考", reference)
+        self.assertIn(entries[-1]["url"], reference)
+        self.downloads.assert_not_called()
+        self.assertFalse(self.dest.exists())
+
+    def test_default_actions_exclude_optional_skills_and_references(self):
+        self.grouped_catalog()
+        self.cli("--install")
+        self.assertEqual(self.cli("--check").count("present"), 2)
+        self.cli("--check-updates")
+        self.cli("--update")
+        self.assertNotIn("cloth", self.cli("--fingerprints"))
+        self.assertTrue(
+            all(
+                "/demo/tools/zip/" in call.args[0]
+                for call in self.downloads.call_args_list
+            )
+        )
+        self.assertEqual(set(restore.read_receipt(self.receipt)), {"core"})
+        self.assertEqual(
+            {p.name for p in self.dest.iterdir() if p.is_dir()}, {restore.SELF, "core"}
+        )
+
+    def test_add_one_or_all_extras_and_retain_unselected_receipts(self):
+        self.grouped_catalog()
+        self.cli("--install", "--with-optional", "cloth")
+        self.assertEqual(self.downloads.call_count, 1)
+        self.cli("--check", "--with-optional", "cloth")
+        result = self.cli("--check", "--with-optional", status=1)
+        self.assertIn("missing    actor", result)
+        self.assertNotIn("lookdev", result)
+        before = restore.read_receipt(self.receipt)
+        self.assertEqual(set(before), {"core", "cloth"})
+        self.cli("--install", "--with-optional")
+        self.assertEqual(self.downloads.call_count, 2)
+        self.cli("--check", "--with-optional", "actor", "cloth")
+        self.assertEqual(set(restore.read_receipt(self.receipt)), set(self.links))
+        self.assertFalse((self.dest / "lookdev").exists())
+        self.archives["demo/tools"]["skills/cloth/extra.md"] = b"new file"
+        self.cli("--check-updates")
+        self.cli("--update", "--with-optional", "actor")
+        self.assertEqual(restore.read_receipt(self.receipt)["cloth"], before["cloth"])
+        self.assertFalse((self.dest / "cloth/extra.md").exists())
+        self.cli("--check-updates", "--with-optional", "cloth", status=1)
+        self.cli("--update", "--with-optional", "cloth")
+        self.assertEqual((self.dest / "cloth/extra.md").read_bytes(), b"new file")
+        self.cli("--check", "--with-optional")
+
+    def test_never_treat_reference_default_or_typo_as_optional(self):
+        self.grouped_catalog()
+        for name in ("lookdev", "core", "clot"):
+            with self.subTest(name=name):
+                self.assertIn(
+                    "not an optional skill",
+                    self.cli("--install", "--with-optional", "cloth", name, status=2),
+                )
+        self.downloads.assert_not_called()
+        self.assertFalse(self.dest.exists())
+
+    def test_invalid_group_and_reference_do_not_fall_back_to_install(self):
+        entries = self.grouped_catalog()
+        for item in (
+            dict(entries[0], group="optionl"),
+            dict(entries[0], group="reference"),
+            dict(entries[-1], url="https://github.com/demo/notes/blob/main/../read.md"),
+            dict(
+                entries[-1], url="https://github.com.example/demo/notes/blob/main/a.md"
+            ),
+        ):
+            with self.subTest(item=item):
+                self.manifest.write_text(json.dumps([item]), encoding="utf-8")
+                self.cli("--install", "--with-optional", status=2)
         self.downloads.assert_not_called()
         self.assertFalse(self.dest.exists())
 

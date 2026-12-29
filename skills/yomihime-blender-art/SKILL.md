@@ -1,16 +1,16 @@
 ---
 name: yomihime-blender-art
-description: 在 Blender 中按日系二次元原画制作可复用的角色素体、逐层试衣和动作穿模复核，搭建插画房间，或从母版派生 VRChat Avatar / World。也用于从原作者链接恢复、检查或更新这套 Blender 配套技能。适合 layered clothing、anime character 和场景合成，不用于纯画图、一般软件安装或其他项目的技能同步。
+description: 在 Blender 中按日系二次元原画制作可复用的角色素体、逐层试衣和动作穿模复核，搭建插画房间，或从母版派生 VRChat Avatar / World。也用于从原作者链接恢复、检查或更新这套 Blender 配套技能，按需选装动画与实时交付工具。适合 layered clothing、anime character 和场景合成，不用于纯画图、一般软件安装或其他项目的技能同步。
 metadata:
   tags: "blender"
   author: "yomihime（如月怜） <evenia@evenia.moe>"
-  version: "1.0.0"
-  updated_at: "2026-12-29T02:53:08Z"
+  version: "1.1.0"
+  updated_at: "2026-12-29T03:40:14Z"
 ---
 
 # Blender 角色与场景
 
-[外部技能清单](external-skills.json)列出名称、中文用途和原作者链接。只想了解各项作用时直接读清单，或在本包目录执行 `python -B -X utf8 scripts/restore.py --list`。安装、检查或更新时读[操作说明](references/restore.md)。安装补齐缺项，检查只读，用户要求更新时才替换外部技能。日常创作不下载或更新技能。
+[外部技能清单](external-skills.json)列出名称、中文用途和原作者链接。在本包目录执行 `python -B -X utf8 scripts/restore.py --list` 可离线查看分组。安装、检查或更新时读[操作说明](references/restore.md)。默认只处理常用项，用户要求选装时才加 `--with-optional`。仅供参考的文档不安装。检查只读，安装补缺，用户要求更新时才替换外部技能。日常创作不下载或更新技能。
 
 ## 先确定本轮交付
 
@@ -24,12 +24,19 @@ metadata:
 2. **先让素体能动。** 用 `blender-retopology-uv` 整理眼口和关节环线、展开 UV。用 `blender-character-rigging` 绑定与调整权重，验抬肩、屈肘、握物、坐下和屈膝。用 `blender-facial-shapekeys` 制作眨眼、口型和组合表情，检查中性、半幅和全幅时的实际变形。仅创建键名不算完成。先修好素体本身的塌陷，保留可单独打开的无衣母版。
 3. **从里到外逐件加衣。** 只做设定中存在的层。先贴身层，再上衣和下装、外套或叠裙，最后袖口、荷叶边、鞋与挂件。贴身件可以从素体表面取形，宽松外套、蓬袖和裙摆单独做版型、褶皱和活动余量。用 `blender-clothing` 让各件沿共用骨架传递权重、跟随必要的体型变化。每件可隐藏、可替换，记录覆盖范围和同步驱动。遮挡用可撤销的蒙版，永久裁切仅在获准的导出副本上做。
 4. **穿一层就验一层。** 先关遮挡蒙版，分别检查身体与新衣、相邻衣层，再恢复蒙版检查整套和领袖口。固定机位比较静止、动作起止、中间帧和最差帧附近，重点看腋下、肘膝、坐姿裙摆及手与道具。贴身件用 `garment` 工具的 `--check` 和 `--frames` 采样，零覆盖记为未知。宽松件及层间相交用 `anime-character-3d` 的 `audit.py --pair` 辅助定位并看图确认。改过素体拓扑时，先复查形态键、权重和驱动，再复验受影响的衣层。
-5. **还原画风。** 先用 `anime-character-3d` 定刘海、主发束剪影和面部留白，用 `blender-hair-grooming` 补充发片或绒毛。用 `blender-stylized-npr` 对照中性光和场景光，检查转头时的脸部法线、眼窝阴影、描边和色块。Cycles 可试 `key` 分区，依赖 Shader to RGB 的 `scene` 模式用 EEVEE。跨引擎时另验材质。
+5. **还原画风。** 先用 `anime-character-3d` 定刘海、主发束剪影和面部留白，用 `blender-hair-grooming` 补充发片或绒毛。用 `blender-stylized-npr` 检查转头时的脸部法线、眼窝阴影、描边和色块。Cycles 可试 `key` 分区，依赖 Shader to RGB 的 `scene` 模式用 EEVEE。跨引擎时另验材质。
+
+## 布料、重复构件与试光
+
+- 裙摆、蓬袖或窗帘需要自然垂落时，用 `blender-simulation` 在副本中检查初始间隙、固定点和碰撞体，短段试算后复查接触帧及相邻衣层。`sim_setup --bake` 在当前进程顺序求值，需要跳帧时另存缓存并重开验证。
+- 链节、裙边饰件和房间雕花用 `blender-geometry-nodes` 排列，先验证单元造型，再调数量和间距。保留可编辑的实例，交付前按目标验证几何和开销。
+- 用 `blender-lighting-lookdev` 在展示副本中搭中性棚光，回到房间原镜头对照材质和脸部阴影。`turntable` 会改世界、相机和帧范围。若 Cycles 下眼窝、鼻影过重或斜侧脸失真，可按[参考说明](references/restore.md#anime-lookdev)查原作者的 Anime NPR/PBR LookDev。
 
 ## 插画房间与实时派生
 
 - 用 `blender-scene-setup` 核对尺度与集合，`blender-camera-framing` 复核主构图，`blender-hardsurface-modeling` 制作家具、设备和硬质配件。先用占位模型核对座高、视线、脚部落点和桌边净空，再用实际角色检查握持和衣摆接触。房间、角色和服装分别保存，方便换装和复用。
 - 插画按项目镜头、光照和已有回归项复验，`blender-asset-qa` 选 `--profile render`。桌面摆件以实际承托面判断。列出跳过的检查，不能凭网格报告判定画面还原。
+- 按需使用已选装的技能。正式动作重定向与循环复核用 `blender-animation`。实时副本按需要用 `blender-texture-baking` 转移细节、`blender-game-optimization` 量化开销、`blender-export-pipelines` 导出并回读。普通试衣无需安装这一组。
 - 仅在目标包含 VRChat 时从母版另派生。Avatar 核对骨架、口型、视线、衣层变形和动态部件。World 核对尺度、出生点、碰撞、光照与性能。依据实际平台和当前 SDK 约束复验 Unity 导入与客户端表现。只做过 Blender 检查时明确列出未验项，不自行上传。
 
 交付时给出候选文件、所用参考和状态、变更层、复现机位或帧、已见问题与未验证项。标明哪些来自图像复核、哪些只是脚本测量，保留下轮可重用的素体版本和服装依赖关系。

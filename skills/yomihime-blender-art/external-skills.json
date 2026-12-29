@@ -30,6 +30,11 @@
     "url": "https://github.com/EL4CTEO/blender-skills/tree/main/skills/blender-clothing"
   },
   {
+    "name": "blender-simulation",
+    "description": "用固定点与碰撞体试算裙摆、宽松衣物或窗帘的垂落，检查接触和中间帧。",
+    "url": "https://github.com/EL4CTEO/blender-skills/tree/main/skills/blender-simulation"
+  },
+  {
     "name": "blender-hair-grooming",
     "description": "用引导曲线梳理耳毛、尾毛等绒毛，或制作用于实时显示的发片和贴图图集。",
     "url": "https://github.com/EL4CTEO/blender-skills/tree/main/skills/blender-hair-grooming"
@@ -50,13 +55,53 @@
     "url": "https://github.com/EL4CTEO/blender-skills/tree/main/skills/blender-hardsurface-modeling"
   },
   {
+    "name": "blender-geometry-nodes",
+    "description": "用几何节点参数化排列衣边饰件、链节或房间重复构件，保留可调的数量、间距与实例。",
+    "url": "https://github.com/EL4CTEO/blender-skills/tree/main/skills/blender-geometry-nodes"
+  },
+  {
     "name": "blender-camera-framing",
     "description": "匹配立绘对照视角和插画构图，检查人物、发梢和手持道具在动作中是否出框或被裁切。",
     "url": "https://github.com/EL4CTEO/blender-skills/tree/main/skills/blender-camera-framing"
   },
   {
+    "name": "blender-lighting-lookdev",
+    "description": "在副本中搭建三点灯光和环绕展示镜头，对照中性棚光与房间光下的材质、发丝和脸部阴影。",
+    "url": "https://github.com/EL4CTEO/blender-skills/tree/main/skills/blender-lighting-lookdev"
+  },
+  {
     "name": "blender-asset-qa",
     "description": "交付前排查法线、破洞、重叠面、悬空零件、UV、蒙皮和贴图问题，输出多角度检查图。",
     "url": "https://github.com/EL4CTEO/blender-skills/tree/main/skills/blender-asset-qa"
+  },
+  {
+    "group": "optional",
+    "name": "blender-animation",
+    "description": "制作和重定向角色动作，烘焙骨架动画，检查循环首尾的姿态跳变和速度突变。",
+    "url": "https://github.com/EL4CTEO/blender-skills/tree/main/skills/blender-animation"
+  },
+  {
+    "group": "optional",
+    "name": "blender-texture-baking",
+    "description": "把高模细节或程序材质烘焙到低模的法线、环境光遮蔽等贴图，检查接缝和投射错误。",
+    "url": "https://github.com/EL4CTEO/blender-skills/tree/main/skills/blender-texture-baking"
+  },
+  {
+    "group": "optional",
+    "name": "blender-game-optimization",
+    "description": "统计三角面、材质和纹理显存开销，针对实时资产规划减面、细节层级和碰撞代理。",
+    "url": "https://github.com/EL4CTEO/blender-skills/tree/main/skills/blender-game-optimization"
+  },
+  {
+    "group": "optional",
+    "name": "blender-export-pipelines",
+    "description": "按 Unity 等目标导出模型并回读，核对尺寸、UV、材质、骨骼、形态键和动画。",
+    "url": "https://github.com/EL4CTEO/blender-skills/tree/main/skills/blender-export-pipelines"
+  },
+  {
+    "group": "reference",
+    "name": "blender-anime-npr-pbr-lookdev",
+    "description": "Anime NPR/PBR LookDev。已有角色进入 Cycles 场景后，逐项排查脸部法线、眼窝与鼻影、材质和灯光。按原仓库上下文阅读。",
+    "url": "https://github.com/Andy294753951/stylized-character-rendering-rnd/blob/main/skills/blender-anime-npr-pbr-lookdev/SKILL.md"
   }
 ]
