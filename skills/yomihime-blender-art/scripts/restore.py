@@ -7,6 +7,7 @@ import io
 import json
 import os
 from pathlib import Path
+import posixpath
 import re
 import stat
 import sys
@@ -20,7 +21,7 @@ SELF = "yomihime-blender-art"
 RECEIPT = f".{SELF}.json"
 GROUPS = {
     "default": "默认安装",
-    "optional": "可选安装 · 动画与 VRChat（`--with-optional`）",
+    "optional": "可选安装 · 动画、VRChat 与角色试光（`--with-optional`）",
     "reference": "仅供参考 · 不安装",
 }
 ACTIONS = {
@@ -65,14 +66,21 @@ def read_json(path):
 
 
 def source(url):
+    """Resolve the archive, directory to copy and skill path within that directory."""
     match = re.fullmatch(
-        r"https://github\.com/([\w.-]+/[\w.-]+)(?:/tree/([\w.-]+)/([\w./-]+))?", url
+        r"https://github\.com/([\w.-]+/[\w.-]+)(?:/(tree|blob)/([\w.-]+)/([\w./-]+))?",
+        url,
     )
     if not match:
-        raise ValueError(f"expected a GitHub repository or branch directory: {url}")
-    repo, branch, folder = match.groups()
+        raise ValueError(f"expected a GitHub repository, directory or SKILL.md: {url}")
+    repo, kind, branch, path = match.groups()
     ref = "refs/heads/" + safe_path(branch) if branch else "HEAD"
-    return (safe_path(repo), ref), safe_path(folder) + "/" if folder else ""
+    key = safe_path(repo), ref
+    if kind == "blob":
+        if not path.endswith("/SKILL.md"):
+            raise ValueError(f"expected a nested SKILL.md link: {url}")
+        return key, "", safe_path(path)
+    return key, safe_path(path) + "/" if path else "", "SKILL.md"
 
 
 def read_manifest(path):
@@ -81,12 +89,14 @@ def read_manifest(path):
         raise ValueError("expected a nonempty list of skills")
     names, urls = set(), set()
     for entry in entries:
-        if not isinstance(entry, dict) or set(entry) - {"group"} != {
+        if not isinstance(entry, dict) or set(entry) - {"group", "layout"} != {
             "name",
             "description",
             "url",
         }:
-            raise ValueError("expected name, description, url and optional group")
+            raise ValueError(
+                "expected name, description, url and optional group/layout"
+            )
         name, description, url = entry["name"], entry["description"], entry["url"]
         group = entry.get("group", "default")
         if group not in GROUPS:
@@ -96,6 +106,8 @@ def read_manifest(path):
         if not isinstance(description, str) or not description.strip():
             raise ValueError(f"missing description: {name}")
         if group == "reference":
+            if "layout" in entry:
+                raise ValueError(f"reference has no install layout: {name}")
             match = re.fullmatch(
                 r"https://github\.com/([\w.-]+/[\w.-]+/blob/[\w.-]+/[\w./-]+\.md)", url
             )
@@ -103,7 +115,10 @@ def read_manifest(path):
                 raise ValueError(f"expected a GitHub document link: {url}")
             safe_path(match[1])
         else:
-            source(url)
+            _, _, entrypoint = source(url)
+            layout = "skill" if entrypoint == "SKILL.md" else "repository"
+            if entry.get("layout", "skill") != layout:
+                raise ValueError(f"link requires layout={layout}: {name}")
         if name in names or url in urls:
             raise ValueError(f"duplicate skill name or URL: {name}")
         names.add(name)
@@ -202,7 +217,7 @@ def fetch(repo, ref):
         return zipfile.ZipFile(io.BytesIO(response.read()))
 
 
-def package(archive, root, folder, name):
+def package(archive, root, folder, name, entrypoint="SKILL.md"):
     prefix = root + folder
     files = {}
     seen = set()
@@ -214,8 +229,8 @@ def package(archive, root, folder, name):
         rel = safe_path(member.filename[len(prefix) :])
         if rel.casefold() in seen or stat.S_ISLNK(member.external_attr >> 16):
             raise ValueError(f"duplicate or linked file: {rel}")
-        if "/" in rel and rel.casefold().endswith("/skill.md"):
-            raise ValueError(f"unexpected nested skill: {rel}")
+        if posixpath.basename(rel).casefold() == "skill.md" and rel != entrypoint:
+            raise ValueError(f"unexpected skill entry: {rel}")
         seen.add(rel.casefold())
         files[rel] = archive.read(member)
     if "license" not in seen and root + "LICENSE" in archive.namelist():
@@ -223,7 +238,8 @@ def package(archive, root, folder, name):
         if stat.S_ISLNK(license_file.external_attr >> 16):
             raise ValueError("linked repository license")
         files["LICENSE"] = archive.read(license_file)
-    metadata = files.get("SKILL.md", b"").decode("utf-8-sig").splitlines()
+    text = files.get(entrypoint, b"").decode("utf-8-sig")
+    metadata = text.splitlines()
     if not metadata or metadata[0] != "---" or "---" not in metadata[1:]:
         raise ValueError(f"missing or mismatched SKILL.md for {name}")
     declared = [
@@ -233,6 +249,14 @@ def package(archive, root, folder, name):
     ]
     if declared != [name]:
         raise ValueError(f"mismatched SKILL.md name for {name}")
+    if entrypoint != "SKILL.md":
+        # Check relative Markdown references against the snapshot, never the host.
+        for link in re.findall(r"\]\((\.\.?/[^)#?\s]+\.md)(?:#[^)\s]*)?\)", text):
+            target = posixpath.normpath(
+                posixpath.join(posixpath.dirname(entrypoint), link)
+            )
+            if target not in files:
+                raise ValueError(f"missing repository document for {name}: {link}")
     return files
 
 
@@ -240,8 +264,8 @@ def upstream(links, needed):
     groups = {}
     for name, url in links.items():
         if name in needed:
-            key, folder = source(url)
-            groups.setdefault(key, {})[name] = folder
+            key, folder, entrypoint = source(url)
+            groups.setdefault(key, {})[name] = (folder, entrypoint)
     for (repo, ref), folders in groups.items():
         with fetch(repo, ref) as archive:
             # GitHub records the resolved revision in the archive's ZIP comment.
@@ -250,8 +274,8 @@ def upstream(links, needed):
                 raise ValueError(f"missing archive revision for {repo}")
             root = repo.split("/")[1] + "-" + ref.split("/")[-1] + "/"
             print(f"upstream   https://github.com/{repo}/commit/{commit}")
-            for name, folder in folders.items():
-                yield name, package(archive, root, folder, name), commit
+            for name, (folder, entrypoint) in folders.items():
+                yield name, package(archive, root, folder, name, entrypoint), commit
 
 
 def publish(dest, pending, current, previous, records):
@@ -334,6 +358,16 @@ def run(dest, action="check", optional=None):
     print(f"skills directory: {dest}")
     receipt = dest / RECEIPT
     previous = read_receipt(receipt)
+    if optional is None and action in {"check", "check-updates", "update"}:
+        # Follow installed extras without discovering or reinstalling unselected ones.
+        for entry in entries:
+            name = entry["name"]
+            if (
+                entry.get("group") == "optional"
+                and name in previous
+                and os.path.lexists(dest / name)
+            ):
+                links[name] = entry["url"]
     records = previous.copy()
     current = {}
     missing = set()
@@ -411,7 +445,11 @@ def main():
         "--with-optional",
         nargs="*",
         metavar="NAME",
-        help="include all optional skills, or only the named ones, alongside defaults",
+        help=(
+            "include all extras or just the named ones alongside defaults. "
+            "Without this option, checks and updates follow already installed, "
+            "recorded extras. New installs use defaults only."
+        ),
     )
     home = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")
     parser.add_argument(

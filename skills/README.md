@@ -22,9 +22,9 @@
 python -B -X utf8 skills/yomihime-blender-art/scripts/restore.py --install
 ```
 
-[外部清单](./yomihime-blender-art/external-skills.json)按默认安装、可选安装、仅供参考列出名称、中文用途和原作者链接。默认含布料模拟、几何节点和棚拍试光。动画与 VRChat 工具用 `--install --with-optional` 加装整组，或用 `--install --with-optional blender-animation` 单独加选动画。Anime NPR/PBR LookDev 保留原文，仅供查阅。
+[外部清单](./yomihime-blender-art/external-skills.json)按默认安装和可选安装列出名称、中文用途和原作者链接。默认含布料模拟、几何节点和棚拍试光。选装 [Anime NPR/PBR LookDev](./yomihime-blender-art/references/restore.md#anime-lookdev) 时加 `--with-optional blender-anime-npr-pbr-lookdev`，保留完整的上游仓库目录。`--install --with-optional` 不带名称会加装整组，包含动画与 VRChat 工具。
 
-把 `--install` 换成 `--list` 可离线查看全部分组，`--check` 核对本地安装，`--check-updates` 联网只读检查，`--update` 备份并更新有变化的外部技能。检查或更新可选项时同样加 `--with-optional` 及所需名称。首次安装获取链接所指分支的当前内容，保留本地定制。外部内容按各自上游的许可与说明使用。
+把 `--install` 换成 `--list` 可离线查看全部分组，`--check` 核对本地安装，`--check-updates` 联网只读检查，`--update` 备份并更新有变化的外部技能。常规检查和更新自动包含已登记且仍在本机的选装项。首次安装获取链接所指分支的当前内容，保留本地定制。外部内容按各自上游的许可与说明使用。
 
 ## 如何选用
 

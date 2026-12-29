@@ -1,16 +1,16 @@
 ---
 name: yomihime-blender-art
-description: 在 Blender 中按日系二次元原画制作可复用的角色素体、逐层试衣和动作穿模复核，搭建插画房间，或从母版派生 VRChat Avatar / World。也用于从原作者链接恢复、检查或更新这套 Blender 配套技能，按需选装动画与实时交付工具。适合 layered clothing、anime character 和场景合成，不用于纯画图、一般软件安装或其他项目的技能同步。
+description: 在 Blender 中按日系二次元原画制作可复用的角色素体、逐层试衣和动作穿模复核，搭建插画房间，或从母版派生 VRChat Avatar / World。也用于从原作者链接恢复、检查或更新这套 Blender 配套技能，按需选装 Anime NPR/PBR LookDev、动画与实时交付工具。适合 layered clothing、anime character 和场景合成，不用于纯画图、一般软件安装或其他项目的技能同步。
 metadata:
   tags: "blender"
   author: "yomihime（如月怜） <evenia@evenia.moe>"
-  version: "1.1.0"
-  updated_at: "2026-12-29T03:40:14Z"
+  version: "1.2.0"
+  updated_at: "2026-12-29T03:54:15Z"
 ---
 
 # Blender 角色与场景
 
-[外部技能清单](external-skills.json)列出名称、中文用途和原作者链接。在本包目录执行 `python -B -X utf8 scripts/restore.py --list` 可离线查看分组。安装、检查或更新时读[操作说明](references/restore.md)。默认只处理常用项，用户要求选装时才加 `--with-optional`。仅供参考的文档不安装。检查只读，安装补缺，用户要求更新时才替换外部技能。日常创作不下载或更新技能。
+[外部技能清单](external-skills.json)列出名称、中文用途和原作者链接。在本包目录执行 `python -B -X utf8 scripts/restore.py --list` 可离线查看分组。安装、检查或更新时读[操作说明](references/restore.md)。安装默认只补常用项，用户要求选装时加 `--with-optional` 和指定名称。常规检查与更新也包含已登记且仍在本机的选装项。检查只读，用户要求更新时才替换外部技能。日常创作不下载或更新技能。
 
 ## 先确定本轮交付
 
@@ -30,7 +30,7 @@ metadata:
 
 - 裙摆、蓬袖或窗帘需要自然垂落时，用 `blender-simulation` 在副本中检查初始间隙、固定点和碰撞体，短段试算后复查接触帧及相邻衣层。`sim_setup --bake` 在当前进程顺序求值，需要跳帧时另存缓存并重开验证。
 - 链节、裙边饰件和房间雕花用 `blender-geometry-nodes` 排列，先验证单元造型，再调数量和间距。保留可编辑的实例，交付前按目标验证几何和开销。
-- 用 `blender-lighting-lookdev` 在展示副本中搭中性棚光，回到房间原镜头对照材质和脸部阴影。`turntable` 会改世界、相机和帧范围。若 Cycles 下眼窝、鼻影过重或斜侧脸失真，可按[参考说明](references/restore.md#anime-lookdev)查原作者的 Anime NPR/PBR LookDev。
+- 用 `blender-lighting-lookdev` 在展示副本中搭中性棚光，回到房间原镜头对照材质和脸部阴影。`turntable` 会改世界、相机和帧范围。若 Cycles 下眼窝、鼻影过重或斜侧脸失真，可用选装的 `blender-anime-npr-pbr-lookdev`，按[原仓库目录结构](references/restore.md#anime-lookdev)读取工作流和验证文档。未安装时可查清单中的原文链接。
 
 ## 插画房间与实时派生
 

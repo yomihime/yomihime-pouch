@@ -99,9 +99,10 @@
     "url": "https://github.com/EL4CTEO/blender-skills/tree/main/skills/blender-export-pipelines"
   },
   {
-    "group": "reference",
+    "group": "optional",
+    "layout": "repository",
     "name": "blender-anime-npr-pbr-lookdev",
-    "description": "Anime NPR/PBR LookDev。已有角色进入 Cycles 场景后，逐项排查脸部法线、眼窝与鼻影、材质和灯光。按原仓库上下文阅读。",
+    "description": "Anime NPR/PBR LookDev。诊断 Cycles 场景中角色的脸部法线、眼窝与鼻影、材质和灯光。整仓安装，保留工作流、案例与验证文档。",
     "url": "https://github.com/Andy294753951/stylized-character-rendering-rnd/blob/main/skills/blender-anime-npr-pbr-lookdev/SKILL.md"
   }
 ]

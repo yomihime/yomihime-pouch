@@ -114,6 +114,24 @@ class RestoreTests(unittest.TestCase):
         self.manifest.write_text(json.dumps(entries), encoding="utf-8")
         return entries
 
+    def repository_catalog(self):
+        entries = self.grouped_catalog()
+        entries[-1].update(group="optional", layout="repository")
+        self.manifest.write_text(json.dumps(entries), encoding="utf-8")
+        self.revisions["demo/notes"] = "c" * 40
+        self.archives["demo/notes"] = {
+            "skills/lookdev/SKILL.md": (
+                b"---\nname: lookdev\n---\n[Guide](../../docs/guide.md#start)\n"
+                b"[Checks](../../research/checks.md)\n"
+            ),
+            "docs/guide.md": b"guide v1",
+            "research/checks.md": b"checks v1",
+            ".gitignore": b"temp",
+            "LICENSE": b"author license",
+            "examples/.gitkeep": b"",
+        }
+        return entries
+
     def test_real_catalog_has_no_bundled_external_skills(self):
         entries = restore.read_manifest(SKILL / "external-skills.json")
         names = {entry["name"] for entry in entries}
@@ -132,9 +150,13 @@ class RestoreTests(unittest.TestCase):
                 "blender-texture-baking",
                 "blender-game-optimization",
                 "blender-export-pipelines",
+                "blender-anime-npr-pbr-lookdev",
             },
         )
-        self.assertEqual(names - all_installs, {"blender-anime-npr-pbr-lookdev"})
+        self.assertEqual(names, all_installs)
+        [lookdev] = [e for e in entries if e.get("layout") == "repository"]
+        self.assertEqual(lookdev["name"], "blender-anime-npr-pbr-lookdev")
+        self.assertTrue(lookdev["url"].endswith(f"/skills/{lookdev['name']}/SKILL.md"))
         self.assertEqual(restore.local_files(SKILL).keys(), restore.OWN_FILES)
         workflow = (SKILL / "SKILL.md").read_text(encoding="utf-8")
         referenced = set(
@@ -208,7 +230,8 @@ class RestoreTests(unittest.TestCase):
         self.assertEqual(set(restore.read_receipt(self.receipt)), set(self.links))
         self.assertFalse((self.dest / "lookdev").exists())
         self.archives["demo/tools"]["skills/cloth/extra.md"] = b"new file"
-        self.cli("--check-updates")
+        self.assertIn("available  cloth", self.cli("--check-updates", status=1))
+        self.cli("--check-updates", "--with-optional", "actor")
         self.cli("--update", "--with-optional", "actor")
         self.assertEqual(restore.read_receipt(self.receipt)["cloth"], before["cloth"])
         self.assertFalse((self.dest / "cloth/extra.md").exists())
@@ -216,6 +239,109 @@ class RestoreTests(unittest.TestCase):
         self.cli("--update", "--with-optional", "cloth")
         self.assertEqual((self.dest / "cloth/extra.md").read_bytes(), b"new file")
         self.cli("--check", "--with-optional")
+
+    def test_repository_keeps_original_layout_and_follows_document_only_updates(self):
+        entries = self.repository_catalog()
+        self.cli("--install")
+        self.assertEqual(self.downloads.call_count, 1)
+        self.cli("--install", "--with-optional", "lookdev")
+        self.assertEqual(self.downloads.call_count, 2)
+        repo = self.dest / "lookdev"
+        self.assertEqual(restore.local_files(repo), self.archives["demo/notes"])
+        self.assertFalse((self.dest / "docs").exists())
+        entry = repo / "skills/lookdev/SKILL.md"
+        self.assertEqual(
+            (entry.parent / "../../docs/guide.md").read_bytes(), b"guide v1"
+        )
+        self.assertIn("present    lookdev", self.cli("--check"))
+        before = restore.local_files(self.dest)
+        self.revisions["demo/notes"] = "d" * 40
+        self.archives["demo/notes"]["docs/guide.md"] = b"guide v2"
+        self.cli("--install", "--with-optional", "lookdev")
+        self.assertIn("available  lookdev", self.cli("--check-updates", status=1))
+        self.assertEqual(restore.local_files(self.dest), before)
+        self.assertIn("updated    lookdev", self.cli("--update"))
+        self.assertEqual(restore.local_files(repo), self.archives["demo/notes"])
+        updated = restore.read_receipt(self.receipt)
+        self.assertEqual(set(updated), {"core", "lookdev"})
+        self.assertEqual(updated["lookdev"]["commit"], "d" * 40)
+        self.assertEqual(updated["lookdev"]["url"], entries[-1]["url"])
+        [backup] = self.dest.glob(".blender-restore-*.zip")
+        with zipfile.ZipFile(backup) as archive:
+            self.assertEqual(archive.read("lookdev/docs/guide.md"), b"guide v1")
+            self.assertEqual(archive.read(restore.RECEIPT), before[restore.RECEIPT])
+        self.cli("--check-updates")
+        self.cli("--check")
+
+    def test_untracked_or_removed_optional_repository_is_not_implicitly_restored(self):
+        self.repository_catalog()
+        self.cli("--install", "--with-optional", "lookdev")
+        repo = self.dest / "lookdev"
+        repo.rename(self.home / "removed")
+        self.downloads.reset_mock()
+        self.cli("--update")
+        self.assertFalse(repo.exists())
+        self.assertEqual(self.downloads.call_count, 1)
+        self.cli("--check", "--with-optional", "lookdev", status=1)
+        self.receipt.write_text(
+            json.dumps({"core": restore.read_receipt(self.receipt)["core"]}),
+            encoding="utf-8",
+        )
+        repo.mkdir()
+        (repo / "notes.txt").write_bytes(b"my own folder")
+        self.downloads.reset_mock()
+        self.cli("--update")
+        self.assertEqual(self.downloads.call_count, 1)
+        self.assertEqual(restore.local_files(repo), {"notes.txt": b"my own folder"})
+
+    def test_repository_rejects_lost_documents_or_extra_skills_before_replacement(self):
+        self.repository_catalog()
+        self.cli("--install", "--with-optional", "lookdev")
+        before = restore.local_files(self.dest)
+        notes = self.archives["demo/notes"]
+        key = "skills/lookdev/SKILL.md"
+        for changes in (
+            {"SKILL.md": notes[key]},
+            {"skills/other/SKILL.md": notes[key]},
+            {"../escape": b"outside"},
+            {key: b"---\nname: another\n---\n"},
+            {key: notes[key] + b"[outside](../../../docs/outside.md)"},
+        ):
+            with self.subTest(changes=changes), patch.dict(notes, changes):
+                self.cli("--update", status=2)
+                self.assertEqual(restore.local_files(self.dest), before)
+        del notes["docs/guide.md"]
+        self.assertIn("missing repository document", self.cli("--update", status=2))
+        self.assertEqual(restore.local_files(self.dest), before)
+
+    def test_repository_local_edits_in_research_are_preserved(self):
+        self.repository_catalog()
+        self.cli("--install", "--with-optional", "lookdev")
+        (self.dest / "lookdev/research/checks.md").write_bytes(b"private annotation")
+        before = restore.local_files(self.dest)
+        self.downloads.reset_mock()
+        self.assertIn("conflict   lookdev", self.cli("--update", status=2))
+        self.assertEqual(restore.local_files(self.dest), before)
+        self.downloads.assert_not_called()
+
+    def test_whole_repository_requires_explicit_layout_and_entrypoint(self):
+        lookdev = self.repository_catalog()[-1]
+        for changed in (
+            {"group": "reference"},
+            {"layout": "skill"},
+            {"layout": "repo"},
+            {"url": self.links["core"]},
+            {"url": self.links["actor"]},
+            {"url": lookdev["url"].replace("SKILL.md", "README.md")},
+            {"url": lookdev["url"].replace("skills/", "../")},
+        ):
+            with self.subTest(changed=changed):
+                self.manifest.write_text(
+                    json.dumps([dict(lookdev, **changed)]), encoding="utf-8"
+                )
+                self.cli("--install", "--with-optional", status=2)
+        self.downloads.assert_not_called()
+        self.assertFalse(self.dest.exists())
 
     def test_never_treat_reference_default_or_typo_as_optional(self):
         self.grouped_catalog()
